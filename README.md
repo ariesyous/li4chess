@@ -17,8 +17,8 @@ The homepage shows all four armies on the cross-shaped board above the
 quick-start controls.
 
 - **Jump straight in.** Choose **Play against computers** to play Red against
-  three level-3 CPUs, or **Customize game** to mix human and CPU seats. All four
-  seats can be computers, too.
+  three level-3 CPUs, or **Customize game** to mix human and CPU seats. Human
+  seats show **Share this device**. All four seats can be computers, too.
 - **Choose your challenge.** Ten CPU difficulty levels run in your browser,
   with up to ten seconds of thinking time per turn,
   using the Tetrarch advisory hybrid with a native fallback. li4chess validates
@@ -70,9 +70,9 @@ JavaScript. With `pnpm dev`, open `/li4chess/learn/how-to-play-four-player-chess
 
 ### Controls and saves
 
-Click a piece, then a highlighted destination. With a keyboard, **Tab** enters
-the board, **arrow keys** navigate, **Enter/Space** select or move, and **Escape**
-clears the selection.
+Select a piece, then a highlighted destination. Phones show this hint above the
+board. With a keyboard, **Tab** enters the board, **arrow keys** navigate,
+**Enter/Space** select or move, and **Escape** clears the selection.
 
 Each player's card shows the pieces **that player captured**, in their original
 army colors, with duplicate pieces grouped by count. Click the capture area for

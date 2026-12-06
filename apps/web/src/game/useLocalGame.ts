@@ -17,6 +17,7 @@ import { requestHybridCpu as requestCpu } from "./cpuClient.js";
 import type { CpuFailure } from "./cpuClient.js";
 import { saveLocalGame } from "./localSave.js";
 import type { LocalJournal, ResumedGame } from "./localSave.js";
+import { trackFirstMoveEvent } from "./firstMoveAnalytics.js";
 
 export interface SeatSetup {
   readonly isCPU: boolean;
@@ -41,6 +42,11 @@ function toSeatConfig(seats: SeatSetups): SeatConfig {
 
 const CPU_MOVE_DELAY_MS = 400;
 
+function trackGameStart(state: GameState): boolean {
+  return Object.values(state.players).some(player => !player.isCPU) &&
+    trackFirstMoveEvent("li4chess_game_started");
+}
+
 export function useLocalGame(seats: SeatSetups, resumed?: ResumedGame) {
   const [state, setState] = useState<GameState>(() => resumed?.state ?? createInitialState(toSeatConfig(seats)));
   const [selectedSquare, setSelectedSquare] = useState<number | null>(null);
@@ -59,6 +65,8 @@ export function useLocalGame(seats: SeatSetups, resumed?: ResumedGame) {
   const gameId = useRef(crypto.randomUUID());
   const currentState = useRef(state);
   const journal = useRef<LocalJournal>({ initial:state,requests:[], ...(resumed ? { sourceReplayHash: resumed.sourceReplayHash } : {}) });
+  // Null marks a fresh mount so React's effect replay can only report its start once.
+  const firstMovePending = useRef<boolean | null>(resumed ? false : null);
   const [saveMessage, setSaveMessage] = useState("");
   const [saveFailed, setSaveFailed] = useState(false);
   const save = useCallback(() => {
@@ -78,6 +86,7 @@ export function useLocalGame(seats: SeatSetups, resumed?: ResumedGame) {
   useEffect(() => {
     mounted.current = true;
     save();
+    if (firstMovePending.current === null) firstMovePending.current = trackGameStart(currentState.current);
     return () => { mounted.current = false; operation.current++; cancelCpu.current(); };
   }, [save]);
 
@@ -90,6 +99,10 @@ export function useLocalGame(seats: SeatSetups, resumed?: ResumedGame) {
     currentState.current=after;
     setState(after);
     setSelectedSquare(null);
+    if (firstMovePending.current && request.type === "move" && !after.players[request.actor].isCPU) {
+      firstMovePending.current = false;
+      trackFirstMoveEvent("li4chess_first_legal_move");
+    }
   }, [save]);
   const play = useCallback((move:Move)=>commit({ type:"move",actor:currentState.current.turn,move }),[commit]);
 
@@ -192,6 +205,7 @@ export function useLocalGame(seats: SeatSetups, resumed?: ResumedGame) {
     currentState.current=initial;journal.current={ initial,requests:[] };setState(initial);
     save();
     setSelectedSquare(null);
+    firstMovePending.current = trackGameStart(initial);
   }, [save]);
 
   const resign = useCallback(() => { if (!replayBusy) commit({ type:"resign",actor:currentState.current.turn }); },[commit,replayBusy]);
@@ -225,6 +239,7 @@ export function useLocalGame(seats: SeatSetups, resumed?: ResumedGame) {
       setCpuDiagnostics(null); setCpuNotice("");
       currentState.current=recovered.state;
       journal.current={ initial:recovered.state,requests:[],sourceReplayHash:recovered.sourceReplayHash };
+      firstMovePending.current = false;
       save();
       setState(recovered.state);setSelectedSquare(null);
       setReplayMessage(recovered.state.result ? "Finished replay loaded." : "Replay verified. Play can continue; exports retain a link to the imported replay.");

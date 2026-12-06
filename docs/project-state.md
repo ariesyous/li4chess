@@ -1,12 +1,39 @@
 # Project state
 
-Last updated: 2026-11-18.
+Last updated: 2026-12-06.
 
 Read with [ROADMAP.md](../ROADMAP.md), [AGENTS.md](../AGENTS.md) and the working
 tree. This file retains current decisions and evidence; Git history preserves
 superseded handoffs.
 
 ## Current focus
+
+**Phone first move (2026-12-06, local).** All seven mobile recordings in the
+maintainer's sample ended within 38 seconds, including a shared-device game
+abandoned before a move. The phone layout now puts the move hint before the
+board. In setup, human seats show **Share this device**.
+
+Clarity receives `li4chess_game_started` when a fresh local game has a human
+seat, including rematches and resets. `li4chess_first_legal_move` fires once
+after that game's first accepted human move, even if a CPU opened. The event
+calls use the existing Zaraz-injected client and carry only event names.
+All-CPU games, resume and replay import are outside the measurement.
+
+Once the deployed events appear in Clarity, create a **First move** funnel
+with the start event followed by the move event. For the same date range,
+filter separately by Device and record completed sessions, started sessions,
+and the percentage that completed. Clarity counts sessions, so one visitor
+can contribute on multiple visits. Live receipt and the dashboard funnel are
+pending deployment. [Clarity funnels](https://learn.microsoft.com/en-us/clarity/setup-and-installation/funnels)
+· [Device filters](https://learn.microsoft.com/en-us/clarity/filters/clarity-filters)
+
+Local validation on `72c38b5` plus these changes passed `pnpm lint`, `pnpm test`
+and `pnpm build` on Windows with Node 24.18.0 and pnpm 10.33.0. The web tasks ran
+with unchanged packages reusing Turbo cache. Chromium passed 155 cases in the
+two-worker run. The level-10 adviser hit its watchdog in that run and passed
+in isolation with the default single worker. All 14 targeted production-preview
+checks passed at `/li4chess/`, including the four [first-move cases](../apps/web/e2e/first-move.spec.ts)
+with a test Clarity client.
 
 **Homepage introduction (2026-11-18, released).** The maintainer requested the
 existing social artwork on the homepage after a visitor was unsure what

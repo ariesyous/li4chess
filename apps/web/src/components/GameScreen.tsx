@@ -122,6 +122,9 @@ export function GameScreen({ seats, onRestart, resumed }: { seats: SeatSetups; o
           <span data-testid="cpu-status">{cpuStatus}</span>
           <span className="sr-only" data-testid="action-announcement">{actionAnnouncement}</span>
         </div>
+        <p className={zen ? "sr-only" : "board-help"} role="status">{selectedSquare === null
+          ? "Select a piece, then a marked square. Keyboard: arrows, Enter / Space; Escape clears."
+          : `${squareLabel(selectedSquare)} selected · ${legalTargets.size} legal destinations. Choose a marked square; Escape clears.`}</p>
         <div className="arena">
           <div className="board-slot" ref={sizing.boardRef}><Board board={state.board} onSquareClick={selectSquare} onClearSelection={clearSelection}
             showOwnerLetters={showOwnerLetters}
@@ -147,7 +150,6 @@ export function GameScreen({ seats, onRestart, resumed }: { seats: SeatSetups; o
           {sizing.canResize && <BoardResizer getWidth={sizing.currentWidth} onResize={sizing.setSize} onReset={sizing.reset}
             min={sizing.min} max={sizing.max} value={sizing.value} />}
         </div>}
-        <p className={zen ? "sr-only" : "board-help"} role="status">{selectedSquare === null ? "Select a piece, then a marked square. Keyboard: arrows, Enter / Space; Escape clears." : `${squareLabel(selectedSquare)} selected · ${legalTargets.size} legal destinations. Choose a marked square; Escape clears.`}</p>
         </div>
         {cpuNotice && <p className="notice" role="status">{cpuNotice}</p>}
         {zen && game.saveFailed && <section className="notice" data-testid="zen-save-warning" role="status" aria-label="Autosave problem">

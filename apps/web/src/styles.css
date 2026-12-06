@@ -31,7 +31,7 @@ html:has(.local-game) { scrollbar-gutter: stable; }
 .play-area, .game-sidebar { min-width: 0; }
 /* --board-size is set on the shell only while the player has chosen a size; otherwise the board fits the window. */
 .play-area { --board-fit: 700px; width: 100%; margin: 0 auto; max-width: min(100%, var(--board-fit-height, 700px), var(--board-size, var(--board-fit))); }
-.board-frame { display: flow-root; }
+.board-frame { display: flex; flex-direction: column; }
 /* Measure a stable viewport: browser bars and zoom must not resize a live board. */
 .board-viewport { position: fixed; top: 0; left: 0; width: 0; height: 100vh; height: 100svh; visibility: hidden; pointer-events: none; }
 @media (min-width: 961px) { .play-area { --board-fit: min(max(390px, calc(100svh - 335px)), 760px); } }
@@ -81,7 +81,7 @@ html:has(.local-game) { scrollbar-gutter: stable; }
 .board-resizer { position: absolute; top: 0; right: 0; z-index: 1; display: grid; place-items: end; width: 44px; height: 44px; padding: 8px; border-radius: 3px; color: var(--muted); cursor: nwse-resize; touch-action: auto; user-select: none; }
 .board-resizer:hover, .board-resizer:focus-visible { background: #e8e5df; color: #25221e; }
 .board-resizer .control-icon { width: 22px; height: 22px; margin: 0; vertical-align: 0; }
-.board-help { font-size: 11px; color: var(--muted); min-height: 32px; margin: 4px 0 8px; }
+.board-help { order: 1; font-size: 11px; color: var(--muted); min-height: 32px; margin: 4px 0 8px; }
 .game-sidebar { display: flex; flex-direction: column; gap: 14px; padding-top: 38px; }
 .card, .result-card { background: #faf9f7; border: 0; border-radius: 3px; padding: 18px; box-shadow: 0 2px 5px #29262112; }
 .card p { font-size: 13px; }
@@ -189,7 +189,8 @@ input[type="file"]::file-selector-button { min-height: 44px; border: 1px solid v
   .player-points { font-size: 18px; }
   .board-tools { padding: 4px 48px 4px 4px; font-size: 10px; gap: 4px; }
   .board-tools label { gap: 4px; }
-  .board-help { padding: 0 5px; }
+  /* Reserve three lines so selecting a piece does not shift its destinations. */
+  .board-help { order: 0; font-size: 12px; min-height: 4.5em; margin: 0; padding: 0 5px; }
   .game-layout { gap: 8px; }
   .game-sidebar { display: flex; }
   .card, .result-card { padding: 16px; }

@@ -47,7 +47,10 @@ export function SeatSetupScreen({ seats, onSeatsChange, customizeOpen, hasSavedG
       style={{ "--seat-color": PLAYER_COLOR_HEX[color] } as CSSProperties} aria-label={`${PLAYER_COLOR_NAME[color]} seat`}>
       <h2><Piece type={PieceType.Knight} color={PLAYER_COLOR_HEX[color]} />{PLAYER_COLOR_NAME[color]}</h2>
       <label><input type="checkbox" aria-label={`${PLAYER_COLOR_NAME[color]} CPU`} checked={seats[color].isCPU}
-        onChange={event => onSeatsChange({ ...seats, [color]: { ...seats[color], isCPU: event.target.checked } })} />CPU {seats[color].isCPU ? "opponent" : "off · Human"}</label>
+        aria-describedby={seats[color].isCPU ? undefined : `shared-seat-${color}`}
+        onChange={event => onSeatsChange({ ...seats, [color]: { ...seats[color], isCPU: event.target.checked } })} />
+        <span>{seats[color].isCPU ? "CPU opponent" : <>CPU off · <span id={`shared-seat-${color}`}>Share this device</span></>}</span>
+      </label>
       {seats[color].isCPU && <label>Level<select aria-label={`${PLAYER_COLOR_NAME[color]} difficulty`} value={seats[color].difficulty}
         onChange={event => onSeatsChange({ ...seats, [color]: { ...seats[color], difficulty: Number(event.target.value) as CpuLevel } })}>
         {(Object.keys(CPU_POLICIES).map(Number) as CpuLevel[]).map(level => <option key={level} value={level}>{level} · {CPU_POLICIES[level].label}</option>)}
