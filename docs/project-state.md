@@ -8,7 +8,7 @@ superseded handoffs.
 
 ## Current focus
 
-**Phone first move (2026-12-06, local).** All seven mobile recordings in the
+**Phone first move (2026-12-06, released).** All seven mobile recordings in the
 maintainer's sample ended within 38 seconds, including a shared-device game
 abandoned before a move. The phone layout now puts the move hint before the
 board. In setup, human seats show **Share this device**.
@@ -19,12 +19,12 @@ after that game's first accepted human move, even if a CPU opened. The event
 calls use the existing Zaraz-injected client and carry only event names.
 All-CPU games, resume and replay import are outside the measurement.
 
-Once the deployed events appear in Clarity, create a **First move** funnel
+Once the events appear in Clarity, create a **First move** funnel
 with the start event followed by the move event. For the same date range,
 filter separately by Device and record completed sessions, started sessions,
 and the percentage that completed. Clarity counts sessions, so one visitor
-can contribute on multiple visits. Live receipt and the dashboard funnel are
-pending deployment. [Clarity funnels](https://learn.microsoft.com/en-us/clarity/setup-and-installation/funnels)
+can contribute on multiple visits. Live dashboard counts await funnel setup.
+[Clarity funnels](https://learn.microsoft.com/en-us/clarity/setup-and-installation/funnels)
 · [Device filters](https://learn.microsoft.com/en-us/clarity/filters/clarity-filters)
 
 Local validation on `72c38b5` plus these changes passed `pnpm lint`, `pnpm test`
@@ -34,6 +34,21 @@ two-worker run. The level-10 adviser hit its watchdog in that run and passed
 in isolation with the default single worker. All 14 targeted production-preview
 checks passed at `/li4chess/`, including the four [first-move cases](../apps/web/e2e/first-move.spec.ts)
 with a test Clarity client.
+
+The maintainer approved deployment. Release `2f48e960aceafe60e8893b9657818f5a53d94841`
+reached `main` through [PR #41](https://github.com/ariesyous/li4chess/pull/41)
+after [PR CI](https://github.com/ariesyous/li4chess/actions/runs/47618957252)
+passed lint, unit tests, build, Chromium and production-preview checks. The
+[Pages workflow](https://github.com/ariesyous/li4chess/actions/runs/47619872870)
+published it at [li4chess.org](https://li4chess.org/). [Main-branch CI](https://github.com/ariesyous/li4chess/actions/runs/47619872764)
+passed the same checks on the deployed revision.
+
+Live Chromium verified the release revision in `/assets/index-DOu5UdHX.js`
+and the updated privacy page. At 360×700, the About link led to setup, the
+shared-device labels and move hint were visible, and a legal tap-to-move
+advanced play. The live Clarity client included both events in outgoing
+payloads intercepted before upload. At 1440×1000, a Red move and all three CPU
+replies completed with successful WASM, network and parameter asset responses.
 
 **Homepage introduction (2026-11-18, released).** The maintainer requested the
 existing social artwork on the homepage after a visitor was unsure what
