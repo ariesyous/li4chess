@@ -30,10 +30,6 @@ export function SeatSetupScreen({ seats, onSeatsChange, customizeOpen, hasSavedG
       <button className="primary-button" type="button" onClick={() => onStart(DEFAULT_SEATS)}><Icon name="play" />Play against computers</button>
       {hasSavedGame && <p className="setup-note">Starting a new game replaces the game saved in this browser.</p>}
     </section>
-    {__FRIEND_ROOMS__ && <section className="resume-card" aria-label="Friend rooms">
-      <a className="friend-entry" href={import.meta.env.BASE_URL + "friends/"}>Play with friends</a>
-      <p>Invite friends on other devices. Open seats play as computers.</p>
-    </section>}
     {hasSavedGame && <section className="resume-card" aria-label="Local game recovery">
       <button type="button" onClick={onResume} disabled={resumeBusy}><Icon name="reset" />Resume saved game</button>
       <p>Continue where you left off on this browser.</p>
@@ -63,6 +59,10 @@ export function SeatSetupScreen({ seats, onSeatsChange, customizeOpen, hasSavedG
     <button className="primary-button" type="button" onClick={() => onStart(seats)}><Icon name="play" />Start game</button>
     <p className="setup-note">Levels 1–10 give the CPU more thinking time, from 50 ms to 10 seconds per turn. The CPU may move sooner. These are search budgets, not ratings. Shared-device games are anonymous and untimed.</p>
     </div></details>
+    {__FRIEND_ROOMS__ && <section className="resume-card" aria-label="Friend rooms">
+      <a className="friend-entry" href={import.meta.env.BASE_URL + "friends/"}>Play with friends</a>
+      <p>Invite friends on other devices. Open seats play as computers.</p>
+    </section>}
     <nav className="setup-learn-links" aria-label="Learn and about li4chess">
       <a href={`${import.meta.env.BASE_URL}learn/how-to-play-four-player-chess/`}>How to play</a>
       <a href={`${import.meta.env.BASE_URL}learn/four-player-chess-strategy/`}>Beginner strategy</a>

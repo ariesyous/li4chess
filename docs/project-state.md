@@ -38,7 +38,9 @@ kept the room entry outside the regular Pages artifact.
 The release candidate's root-path build passed all six friend-room tests,
 including three direct peer connections via PeerJS Cloud. Chromium rejected
 both an inline analytics loader and a same-origin Zaraz script inserted into
-the room's initial HTML.
+the room's initial HTML. The release keyboard check caught a change to the
+setup tab order. **Customize game** keeps its original position and the next
+Tab reaches **Play with friends** when Customize is collapsed.
 
 **Phone first move (2026-12-06, released).** All seven mobile recordings in the
 maintainer's sample ended within 38 seconds, including a shared-device game

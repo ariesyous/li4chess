@@ -32,6 +32,8 @@ test("keyboard-only setup, board selection, clearing, move and game controls", a
   await expect(page.getByRole("button", { name: "Play against computers" })).toBeVisible();
   await page.keyboard.press("Tab"); await expect(page.getByRole("button", { name: "Play against computers" })).toBeFocused();
   await page.keyboard.press("Tab"); await expect(page.locator("summary").filter({ hasText: /^Customize game$/ })).toBeFocused();
+  await page.keyboard.press("Tab"); await expect(page.getByRole("link", { name: "Play with friends", exact: true })).toBeFocused();
+  await page.keyboard.press("Shift+Tab"); await expect(page.locator("summary").filter({ hasText: /^Customize game$/ })).toBeFocused();
   await page.keyboard.press("Enter");
   await page.keyboard.press("Tab"); await expect(page.getByLabel("Red CPU", { exact: true })).toBeFocused();
   for (const name of ["Blue", "Yellow", "Green"]) {
