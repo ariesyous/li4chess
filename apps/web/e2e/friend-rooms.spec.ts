@@ -6,7 +6,17 @@ import { makeARedPawnMove } from "./helpers.js";
 class Signaling {
   sockets = new Map<string, WebSocketRoute>();
   offline = false;
-  async install(context: BrowserContext) {
+  relayLookups = 0;
+  async install(context: BrowserContext, localRelay = false) {
+    // This exact test origin is configured only in a fixture build. No account is needed in CI.
+    await context.route("https://li4chess-test.metered.live/api/v1/turn/credentials?apiKey=fixture", route => {
+      expect(route.request().headers().referer).toBeUndefined();
+      this.relayLookups++;
+      const transport = process.env.LI4CHESS_TEST_TURN_TRANSPORT === "udp" ? "udp" : "tcp";
+      return localRelay ? route.fulfill({ json: [{
+        urls: `turn:127.0.0.1:3479?transport=${transport}`, username: "browser", credential: "room-test",
+      }] }) : route.fulfill({ status: 503, body: "" });
+    });
     // Keep CI deterministic. Only signaling is simulated; each browser uses an actual RTC data channel.
     await context.routeWebSocket(/0\.peerjs\.com/, socket => {
       const id = new URL(socket.url()).searchParams.get("id")!;
@@ -30,21 +40,22 @@ class Signaling {
     this.sockets.clear();
   }
 }
-async function openRoom(browser: Browser, base: string, count: number, timed = false, live = false) {
+async function openRoom(browser: Browser, base: string, count: number, timed = false, network: "direct" | "cloud" | "local-relay" = "direct") {
   const signal = new Signaling(), contexts: BrowserContext[] = [], pages: Page[] = [];
+  const live = network === "cloud";
   let invite = "";
   try {
     for (let i = 0; i < count; i++) {
       const mobile = i === 1 || i === 0 && count === 3;
       const context = await browser.newContext(mobile ? { viewport: { width: 390, height: 760 }, isMobile: true, hasTouch: true } : {});
       contexts.push(context);
-      if (!live) await signal.install(context);
-      await context.addInitScript(({ useCloud, relayOnly }) => {
+      if (!live) await signal.install(context, network === "local-relay");
+      await context.addInitScript(({ useConfiguredIce, relayOnly }) => {
         const pcs: RTCPeerConnection[] = [];
         const NativeRTC = window.RTCPeerConnection;
         window.RTCPeerConnection = class extends NativeRTC {
           constructor(options?: RTCConfiguration) {
-            super(useCloud ? { ...options, ...(relayOnly ? { iceTransportPolicy: "relay" as const } : {}) } : { ...options, iceServers: [] });
+            super(useConfiguredIce ? { ...options, ...(relayOnly ? { iceTransportPolicy: "relay" as const } : {}) } : { ...options, iceServers: [] });
             pcs.push(this);
           }
         };
@@ -55,7 +66,7 @@ async function openRoom(browser: Browser, base: string, count: number, timed = f
           if (!pair) return "unknown";
           return [pair.localCandidateId, pair.remoteCandidateId].some(id => stats.get(id)?.candidateType === "relay") ? "relayed" : "direct";
         })) });
-      }, { useCloud: live, relayOnly: process.env.LI4CHESS_RELAY_ONLY === "1" });
+      }, { useConfiguredIce: network !== "direct", relayOnly: network === "local-relay" || live && process.env.LI4CHESS_RELAY_ONLY === "1" });
       const page = await context.newPage(); pages.push(page);
       if (i === 0) {
         await page.goto(base);
@@ -121,6 +132,83 @@ test("two friends, CPUs, guest rejoin and same-tab host recovery", async ({ brow
     await resign(rejoined, "Blue");
     await expect(host.getByRole("heading", { name: "Game aborted" })).toBeVisible();
     await expect(rejoined.getByRole("heading", { name: "Game aborted" })).toBeVisible();
+  } finally { await room.close(); }
+});
+
+test("friend rooms share solo display settings per browser and keep each player's seat orientation", async ({ browser, baseURL }, info) => {
+  const room = await openRoom(browser, baseURL!, 2);
+  const [host, guest] = room.pages;
+  try {
+    const pawn = host.getByRole("button", { name: "g2 Red Pawn", exact: true });
+    await expect(pawn).toBeVisible();
+    await expect(host.locator(".board-square .piece-owner")).toHaveCount(0);
+    await expect(guest.locator(".board-square .piece-owner")).toHaveCount(0);
+    // Set the existing solo preference through its public UI and recover the host in the same tab.
+    const solo = await room.contexts[0].newPage();
+    await solo.goto(baseURL!);
+    await solo.getByRole("button", { name: "Play against computers" }).click();
+    await solo.getByText("Board display", { exact: true }).click();
+    await solo.getByLabel("Show piece-owner letters").check();
+    await host.reload();
+    await expect(host.getByTestId("friend-turn")).toContainText("Your turn", { timeout: 20000 });
+    await expect(pawn.locator(".piece-owner")).toHaveText("R");
+    await host.getByText("Board display", { exact: true }).click();
+    await host.getByLabel("Show piece-owner letters").uncheck();
+    await expect(pawn.locator(".piece-owner")).toHaveCount(0);
+    await solo.reload();
+    await solo.getByRole("button", { name: "Resume saved game" }).click();
+    await expect(solo.getByRole("button", { name: "g2 Red Pawn", exact: true })).toBeVisible();
+    await expect(solo.locator(".board-square .piece-owner")).toHaveCount(0);
+    await solo.close();
+
+    const slider = host.getByRole("slider", { name: "Board size", exact: true });
+    await slider.focus();
+    await slider.press("Home");
+    await expect.poll(() => host.locator(".chess-board").evaluate(board => Math.round(board.getBoundingClientRect().width))).toBe(280);
+    await host.getByRole("button", { name: "Fit to window" }).click();
+    await host.getByRole("button", { name: "Zen mode", exact: true }).click();
+    await expect(host.getByRole("complementary")).toHaveCount(0);
+    await makeARedPawnMove(host);
+    await expect(guest.getByTestId("friend-turn")).toContainText("Your turn");
+    await host.getByRole("button", { name: "Exit zen mode" }).click();
+    await host.getByLabel("Rotate board to current player").check();
+    await expect(host.getByTestId("player-1")).toHaveAttribute("data-direction", "bottom");
+    await host.getByLabel("Rotate board to current player").uncheck();
+    await expect(host.getByTestId("player-0")).toHaveAttribute("data-direction", "bottom");
+    await expect(guest.getByTestId("player-1")).toHaveAttribute("data-direction", "bottom");
+    await guest.getByText("Board display", { exact: true }).click();
+    await guest.getByLabel("Show piece-owner letters").check();
+    await expect(guest.locator(".board-square .piece-owner").first()).toBeVisible();
+    await expect(pawn).toHaveCount(0);
+    await expect(host.locator(".board-square .piece-owner")).toHaveCount(0);
+    await guest.getByLabel("Show piece-owner letters").uncheck();
+    await expect(host.getByTestId("friend-history").locator(".history-owner")).toHaveText("Red");
+    await expect(host.getByRole("heading", { name: "Points", exact: true })).toBeVisible();
+    await host.setViewportSize({ width: 1440, height: 920 });
+    await expect.poll(() => host.locator(".chess-board").evaluate(board => board.getBoundingClientRect().width)).toBeGreaterThan(620);
+    await host.getByText("Board display", { exact: true }).click();
+    await expect(host.getByLabel("Show piece-owner letters")).toBeVisible();
+    await host.screenshot({ path: info.outputPath("friend-board-desktop.png") });
+    await guest.evaluate(() => window.scrollTo(0, 0));
+    await expect(guest.locator(".chess-board")).toBeInViewport();
+    expect(await guest.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await guest.screenshot({ path: info.outputPath("friend-board-phone.png") });
+  } finally { await room.close(); }
+});
+
+test("a relay-only host and guest exchange moves and verify the replay", async ({ browser, baseURL }) => {
+  test.skip(process.env.LI4CHESS_LOCAL_TURN !== "1", "Requires a loopback TURN server and the test credential endpoint");
+  const room = await openRoom(browser, baseURL!, 2, false, "local-relay");
+  try {
+    await makeARedPawnMove(room.pages[0]);
+    await move(room.pages[1], "Blue");
+    for (const page of room.pages) {
+      await expect(page.getByTestId("friend-history").locator("li")).toHaveCount(4, { timeout: 20000 });
+      const routes = await page.evaluate(() => (window as unknown as { roomRoutes(): Promise<string[]> }).roomRoutes());
+      expect(routes).toEqual(["relayed"]);
+    }
+    expect(room.signal.relayLookups).toBeGreaterThanOrEqual(2);
+    expect(await exportedHash(room.pages[0])).toBe(await exportedHash(room.pages[1]));
   } finally { await room.close(); }
 });
 
@@ -208,7 +296,7 @@ test("a returning tab takes its seat once and retains the verified replay after 
 
 test("PeerJS Cloud connectivity smoke", async ({ browser, baseURL }) => {
   test.skip(process.env.LI4CHESS_LIVE_SIGNAL !== "1", "Explicit real-network playtest");
-  const room = await openRoom(browser, baseURL!, 4, false, true);
+  const room = await openRoom(browser, baseURL!, 4, false, "cloud");
   try {
     await makeARedPawnMove(room.pages[0]); await move(room.pages[1], "Blue");
     await move(room.pages[2], "Yellow"); await move(room.pages[3], "Green");
@@ -216,7 +304,8 @@ test("PeerJS Cloud connectivity smoke", async ({ browser, baseURL }) => {
     expect(new Set(await Promise.all(room.pages.map(exportedHash))).size).toBe(1);
     const routes = await room.pages[0].evaluate(() => (window as Window & { roomRoutes?: () => Promise<string[]> }).roomRoutes?.() ?? []);
     expect(routes).toHaveLength(3);
-    expect(routes.every(route => route === "direct" || route === "relayed")).toBe(true);
+    if (process.env.LI4CHESS_RELAY_ONLY === "1") expect(routes).toEqual(["relayed", "relayed", "relayed"]);
+    else expect(routes.every(route => route === "direct" || route === "relayed")).toBe(true);
     console.log("PeerJS Cloud selected paths on the test machine:", routes.join(", "));
   } finally { await room.close(); }
 });

@@ -61,7 +61,9 @@
           <h2 id="friend-rooms">Private friend rooms</h2>
           <p>Hosting or joining a private game contacts PeerJS Cloud for signaling.
             The participating browsers exchange connection details and share moves over WebRTC.
-            A peer or connection service can see your network address. Some networks require a relay.</p>
+            A peer or connection service can see your network address. When a Metered relay is configured,
+            your browser contacts Metered for connection settings. If a direct connection fails,
+            the relay can carry the encrypted game traffic. The request for settings contains no room invite or seat credential.</p>
           <p>Share the invitation with the people you want to play with. The host tab keeps the room
             history and clocks. A private credential saved in a guest’s browser lets that player rejoin
             their color. Clearing site data removes that credential. An exported replay contains the

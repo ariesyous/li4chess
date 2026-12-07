@@ -47,8 +47,9 @@ standalone outcome; no automatic progression to hosted play is planned.
 
 **Private peer-to-peer rooms (2026-12-06, released).** Two to four friends can
 play on li4chess.org with host-run CPUs and a choice of timed or untimed play.
-The live checks passed over direct connections. The forced relay-only join
-timed out. A physical Wi-Fi-to-cellular game remains a follow-up playtest.
+The initial direct-only release is being followed by support for a capped free
+TURN relay and the solo game's board controls. A physical Wi-Fi-to-cellular
+game remains a follow-up playtest.
 The deferred Worker/D1 service has its own deployment decision.
 [Friend rooms](docs/friend-rooms.md)
 

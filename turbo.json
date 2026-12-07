@@ -3,6 +3,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
+      "env": ["FRIEND_TURN_CREDENTIALS_URL"],
       "outputs": ["dist/**"]
     },
     "test": {
@@ -13,6 +14,7 @@
       "outputs": []
     },
     "dev": {
+      "passThroughEnv": ["FRIEND_TURN_CREDENTIALS_URL"],
       "cache": false,
       "persistent": true
     }

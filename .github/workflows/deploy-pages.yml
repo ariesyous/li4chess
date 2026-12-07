@@ -38,6 +38,7 @@ jobs:
       - run: pnpm --filter @li4chess/web build --base "$PAGES_BASE_PATH/"
         env:
           PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          FRIEND_TURN_CREDENTIALS_URL: ${{ secrets.FRIEND_TURN_CREDENTIALS_URL }}
 
       - name: Verify the private room entry is in the site artifact
         run: test -s apps/web/dist/friends/index.html

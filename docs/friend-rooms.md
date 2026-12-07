@@ -15,6 +15,12 @@ network path. This is casual play among friends who trust the host.
 3. Start once at least one guest is ready and all human seats are connected and
    ready. Each empty color uses its displayed CPU level (initially 3).
 
+Your seat starts at the bottom. **Your game → Board display** lets you toggle
+piece-owner letters and resize the board. The letters, size and Zen preference
+carry over from solo play in the same browser. Each player controls their own
+view, including optional rotation to the mover. The move list, score ledger
+and capture details use the same displays as solo play.
+
 | Clock | Guest loses connection | Host becomes unavailable |
 | --- | --- | --- |
 | Untimed (default) | Pause for every missing active human. | Wait for the host. |
@@ -52,6 +58,36 @@ machine, set `LI4CHESS_LIVE_SIGNAL=1` and run the suite with
 `--grep "PeerJS Cloud"`. Add `LI4CHESS_RELAY_ONLY=1` to test the available relay
 paths specifically. The test reports only the selected route types.
 
+## Free TURN setup
+
+PeerJS Cloud still provides signaling. Its maintainers discontinued the public
+TURN service. The Pages build can fetch ICE servers from a Metered Free account.
+WebRTC selects a direct or relayed connection for each guest. The returned
+configuration includes UDP, TCP and TLS routes. A quota or provider outage
+can prevent a relay-only join. Direct games can still connect.
+[PeerJS announcement](https://github.com/orgs/peers/discussions/1172) ·
+[Metered pricing](https://www.metered.ca/stun-turn)
+
+1. In the Metered workspace, select the **500 MB Free** TURN plan. Leave
+   auto-reload off. Open **TURN Server & SFU → Credentials**, create a credential
+   for li4chess, and use **Get credential → Show API Key**.
+2. Add `FRIEND_TURN_CREDENTIALS_URL` as an Actions repository secret. Its value
+   is the full `https://<app>.metered.live/api/v1/turn/credentials?apiKey=<key>`
+   URL with the workspace's actual domain from **Developers**. Use the key
+   from the individual credential. It is intended for browsers and grants
+   lookup for that credential. Keep the account management secret private.
+3. Run the Pages workflow after setting or replacing the URL. For a local
+   preview, set the same environment variable before building. Hosting or
+   joining fetches the current relay configuration, with no cookies, referrer,
+   invite or seat token. The page permits the provider's credential endpoint
+   in its connection policy. Fresh connections can pick up rotated relay
+   credentials without interrupting existing channels.
+   [Metered TURN quickstart](https://www.metered.ca/docs/turn-server-service/quickstart/)
+
+The root-path CI build uses a fixture endpoint and a loopback coturn server.
+Both Chromium peers must select relay candidates, play moves and export
+matching verified replays. This check runs without a provider account.
+
 ## Protocol and recovery
 
 The `li4chess-p2p-v1` handshake checks the producing build. The invite names the
@@ -69,9 +105,8 @@ existing replay-v2 format. Timers and seat credentials stay outside that format.
 
 ## Connectivity and privacy checks
 
-Direct connections worked on the public site in the release playtest. A forced
-relay-only join timed out. Players on networks that require a relay may be unable
-to join. [Release verification](project-state.md#current-focus)
+The initial release established direct connections. The relay follow-up and
+its test results are recorded in [Project state](project-state.md#current-focus).
 
 - Play a complete game with the same HTTPS build on separate home Wi-Fi and
   cellular networks, including a phone host. Exercise background/sleep, host
@@ -80,7 +115,8 @@ to join. [Release verification](project-state.md#current-focus)
   network classes. Keep invite links, credentials, SDP and IP addresses private.
 - On the custom domain, verify live network traffic during room creation, joining
   and recovery. The room's HTML restricts scripts, workers and game data to the
-  site's asset directory and allows connections to the signaling broker. The
+  site's asset directory and allows connections to the signaling broker and the
+  configured credential endpoint. The
   browser tests exercise inline and external analytics loaders. On the public
   site, Cloudflare injected a Zaraz queue but its library and beacon were
   blocked. A Cloudflare configuration rule can additionally suppress injection.
