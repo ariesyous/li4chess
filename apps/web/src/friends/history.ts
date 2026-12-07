@@ -37,9 +37,7 @@ export class History {
     if (!Array.isArray(records) || records.length > MAX_COMMANDS) throw Error("Invalid saved room history.");
     const history = await History.create(start, build);
     for (const saved of records) {
-      const next = await history.prepare(saved.id, saved.request);
-      if (next.entry.hash !== saved.hash) throw Error("Saved room history does not match its position.");
-      history.install(next);
+      history.install(await history.verifyRecord(saved));
     }
     return history;
   }
@@ -66,6 +64,11 @@ export class History {
     const state = await readReplayEvents(this.state, events);
     if (state.pendingEffects.length) throw Error("Incomplete score or result.");
     return { entry: { id, request: intention(events[0] as ReplayAction), hash: events.at(-1)!.stateHashAfter }, events, state };
+  }
+  async verifyRecord(record: RecordEntry): Promise<Advance> {
+    const next = await this.prepare(record.id, record.request);
+    if (next.entry.hash !== record.hash) throw Error("Room action does not match its verified position.");
+    return next;
   }
   install(next: Advance) {
     this.records.push(next.entry);

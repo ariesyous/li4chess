@@ -1,5 +1,6 @@
 import { isSquareOnBoard, type PlayerColor } from "@li4chess/engine";
-import { equalCanonical, type ReplayEventV2 } from "@li4chess/protocol";
+import { equalCanonical, type ActionRequest, type ReplayEventV2 } from "@li4chess/protocol";
+import { readActionRequest } from "../game/actionRequest.js";
 
 export const VERSION = "li4chess-p2p-v1";
 export const MAX_COMMANDS = 2048;
@@ -34,7 +35,8 @@ export type Message =
   | { type: "events"; index: number; id: string; events: ReplayEventV2[] }
   | { type: "receipt"; id: string; accepted: boolean }
   | { type: "error"; reason: string };
-export type ReceivedMessage = Message | { type: "update"; fields: Record<string, unknown> };
+export interface CommittedAction { id: string; request: ActionRequest }
+export type ReceivedMessage = Message | { type: "update"; fields: Record<string, unknown>; commit?: CommittedAction };
 
 const HASH = /^sha256:[a-f0-9]{64}$/;
 const ID = /^[0-9a-f-]{36}$/;
@@ -111,17 +113,26 @@ export function encode(message: Message): string {
   return boundedFrame(JSON.stringify({ version: VERSION, message }));
 }
 /** Each reliable, ordered member channel starts with its own full snapshot. */
-export function encodeStatus(previous: Status | undefined, current: Status): string | null {
+export function encodeStatus(previous: Status | undefined, current: Status,
+  { commit, correctClock = false }: { commit?: CommittedAction; correctClock?: boolean } = {}): string | null {
   if (!previous) return encode({ type: "status", value: current });
-  const changed = STATUS_FIELDS.filter(key => previous[key] !== current[key] && !equalCanonical(previous[key], current[key]));
-  if (!changed.length) return null;
-  const delta = Object.fromEntries(changed.map(key => [key, current[key]]));
+  const changed = STATUS_FIELDS.filter(key => key !== "remaining" && key !== "banks" &&
+    previous[key] !== current[key] && !equalCanonical(previous[key], current[key]));
+  if (!changed.length && !(correctClock && current.remaining)) return null;
+  const delta: Record<string, unknown> = Object.fromEntries(changed.map(key => [key, current[key]]));
+  if (current.remaining) {
+    delta.remaining = current.remaining;
+    delta.banks = current.banks;
+  }
+  if (commit) delta.commit = { id: commit.id, request: commit.request };
   return boundedFrame(STATUS_DELTA + JSON.stringify(delta));
 }
 export function applyStatusUpdate(previous: Status | undefined, fields: Record<string, unknown>): Status {
   if (!previous) throw Error("Room update requires an initial status.");
   const next = { ...previous, ...fields };
-  if (!validStatus(next)) throw Error("Invalid room status update.");
+  if (!validStatus(next) || (next.remaining !== null && (!Object.hasOwn(fields, "remaining") || !Object.hasOwn(fields, "banks")))) {
+    throw Error("Invalid room status update.");
+  }
   return next;
 }
 export function decode(raw: unknown): ReceivedMessage {
@@ -130,7 +141,11 @@ export function decode(raw: unknown): ReceivedMessage {
   if (raw.startsWith(STATUS_DELTA)) {
     const delta: unknown = JSON.parse(raw.slice(STATUS_DELTA.length));
     if (!object(delta) || !Object.keys(delta).length) throw Error("Invalid room status update.");
-    return { type: "update", fields: delta };
+    if (!Object.hasOwn(delta, "commit")) return { type: "update", fields: delta };
+    const { commit, ...fields } = delta;
+    if (!object(commit) || !keys(commit, "id", "request") || typeof commit.id !== "string" || !ID.test(commit.id)
+        || !integer(fields.revision, MAX_COMMANDS) || fields.revision === 0 || !hash(fields.hash)) throw Error("Invalid room action.");
+    return { type: "update", fields, commit: { id: commit.id, request: readActionRequest(commit.request) } };
   }
   const data: unknown = JSON.parse(raw);
   if (!object(data) || !keys(data, "version", "message") || data.version !== VERSION || !validMessage(data.message)) {

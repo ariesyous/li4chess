@@ -112,17 +112,31 @@ async function exportedHash(page: Page) {
   const { replay } = await readReplay(JSON.parse(await readFile((await artifact.path())!, "utf8")));
   return replay.finalStateHash;
 }
-interface TrafficProbe { blocked: boolean; blockOnEvents: boolean; sent: { bytes: number; at: number }[] }
+interface TrafficProbe {
+  blocked: boolean; blockOn?: string; nextCommit?: "drop" | "wrongHash";
+  sent: { kind: string; bytes: number; at: number }[];
+}
 declare global { interface Window { trafficProbe: TrafficProbe } }
 async function installTrafficProbe(context: BrowserContext) {
   await context.addInitScript(() => {
-    const probe: TrafficProbe = { blocked: false, blockOnEvents: false, sent: [] };
+    const probe: TrafficProbe = { blocked: false, sent: [] };
     window.trafficProbe = probe;
     const send = RTCDataChannel.prototype.send;
     RTCDataChannel.prototype.send = function (this: RTCDataChannel, data: unknown) {
       if (typeof data === "string") {
-        probe.sent.push({ bytes: new TextEncoder().encode(data).length, at: performance.now() });
-        if (probe.blockOnEvents && data.includes('"type":"events"')) probe.blocked = true;
+        let kind = "pulse";
+        if (data.startsWith("~")) {
+          const delta = JSON.parse(data.slice(1));
+          kind = delta.commit ? "commit" : Object.keys(delta).every(key => key === "remaining" || key === "banks") ? "clock" : "status";
+        } else if (data !== ".") kind = JSON.parse(data).message.type;
+        probe.sent.push({ kind, bytes: new TextEncoder().encode(data).length, at: performance.now() });
+        if (kind === probe.blockOn) probe.blocked = true;
+        if (kind === "commit" && probe.nextCommit) {
+          const action = probe.nextCommit;
+          delete probe.nextCommit;
+          if (action === "drop") return;
+          data = "~" + JSON.stringify({ ...JSON.parse(data.slice(1)), hash: "sha256:" + "0".repeat(64) });
+        }
       }
       if (!probe.blocked) Reflect.apply(send, this, [data]);
     };
@@ -152,16 +166,74 @@ test("a quiet untimed room uses one-byte pulses and detects silence in either di
     await probes[0].evaluate(p => { p.blocked = false; });
     await expect(blue.getByTestId("friend-turn")).toContainText("Your turn", { timeout: 7000 });
     await expect(blue.getByTestId("friend-history").locator("li")).toHaveCount(1);
-    // Lose the reply to an outstanding replay pull while Blue's command is pending.
-    await probes[0].evaluate(p => { p.blockOnEvents = true; });
+    // Lose the host's verified action while Blue's command is still pending.
+    await probes[0].evaluate(p => { p.blockOn = "commit"; });
     await move(blue, "Blue");
     await expect(blue.getByText("Waiting for the host to reconnect…", { exact: true })).toBeVisible({ timeout: 9000 });
-    await probes[0].evaluate(p => { p.blockOnEvents = false; p.blocked = false; });
+    // Deliver the fresh status, then lose the reply to its first recovery pull too.
+    await probes[0].evaluate(p => { p.blockOn = "events"; p.blocked = false; });
+    await expect.poll(() => probes[0].evaluate(p => p.blocked), { timeout: 7000 }).toBe(true);
+    await expect(blue.getByText("Waiting for the host to reconnect…", { exact: true })).toBeVisible({ timeout: 9000 });
+    await probes[0].evaluate(p => { delete p.blockOn; p.blocked = false; });
     for (const page of room.pages) await expect(page.getByTestId("friend-history").locator("li")).toHaveCount(4);
     expect(await exportedHash(blue)).toBe(await exportedHash(host));
 
     await probes[1].evaluate(p => { p.blocked = true; });
     await expect(host.getByTestId("friend-turn")).toContainText("Waiting for Blue", { timeout: 9000 });
+  } finally { await room.close(); }
+});
+
+test("timed guests count down between host corrections and receive verified moves without a replay pull", async ({ browser, baseURL }) => {
+  const room = await openRoom(browser, baseURL!, 2, true, "direct", true);
+  const [host, blue] = room.pages;
+  const seconds = async (page: Page, seat: number) => {
+    const label = await page.getByTestId("player-" + seat).locator(".player-state").innerText();
+    const [, minutes, seconds] = label.match(/(\d+):(\d+)$/)!;
+    return Number(minutes) * 60 + Number(seconds);
+  };
+  const frames = (page: Page) => page.evaluate(() => window.trafficProbe.sent.map(f => f.kind));
+  try {
+    for (const page of room.pages) await page.evaluate(() => { window.trafficProbe.sent.length = 0; });
+    const starting = await seconds(blue, 0);
+    await expect.poll(() => seconds(blue, 0), { timeout: 7000 }).toBeLessThanOrEqual(starting - 3);
+    expect(await seconds(blue, 1)).toBe(180);
+    expect((await frames(host)).every(kind => kind === "pulse")).toBe(true);
+    await expect.poll(() => frames(host), { timeout: 18000 }).toContain("clock");
+    expect(Math.abs(await seconds(host, 0) - await seconds(blue, 0))).toBeLessThanOrEqual(1);
+
+    await makeARedPawnMove(host);
+    await expect(blue.getByTestId("friend-turn")).toContainText("Your turn");
+    expect(await seconds(blue, 0)).toBe(await seconds(host, 0));
+    await expect.poll(() => seconds(blue, 1), { timeout: 5000 }).toBeLessThan(180);
+    await move(blue, "Blue");
+    for (const page of room.pages) await expect(page.getByTestId("friend-history").locator("li")).toHaveCount(4);
+    expect(await exportedHash(blue)).toBe(await exportedHash(host));
+    const outgoing = await frames(host);
+    expect(outgoing.filter(kind => kind === "commit")).toHaveLength(4);
+    expect(outgoing).not.toContain("events");
+    expect(outgoing).not.toContain("receipt");
+    expect(await frames(blue)).not.toContain("pull");
+  } finally { await room.close(); }
+});
+
+test("a missed pushed move recovers from the verified history and a wrong hash preserves that history", async ({ browser, baseURL }) => {
+  const room = await openRoom(browser, baseURL!, 2, false, "direct", true);
+  const [host, blue] = room.pages;
+  try {
+    await makeARedPawnMove(host);
+    await host.evaluate(() => { window.trafficProbe.nextCommit = "drop"; });
+    await move(blue, "Blue");
+    for (const page of room.pages) await expect(page.getByTestId("friend-history").locator("li")).toHaveCount(4);
+    const verified = await exportedHash(host);
+    expect(await exportedHash(blue)).toBe(verified);
+    const sent = await blue.evaluate(() => window.trafficProbe.sent.map(frame => frame.kind));
+    expect(sent).toContain("resync");
+    expect(sent).toContain("pull");
+    expect(sent.filter(type => type === "command")).toHaveLength(1);
+    await host.evaluate(() => { window.trafficProbe.nextCommit = "wrongHash"; });
+    await move(host, "Red");
+    await expect(blue.getByText("Room action does not match its verified position.", { exact: true })).toBeVisible();
+    expect(await exportedHash(blue)).toBe(verified);
   } finally { await room.close(); }
 });
 

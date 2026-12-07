@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { legalMoves } from "@li4chess/engine";
 import { readReplay, type EngineBuildIdentityV1 } from "@li4chess/protocol";
+import { projectClocks } from "../src/friends/clocks.js";
 import { FriendHost, HOST_KEY, SaveFailure } from "../src/friends/host.js";
 import { History } from "../src/friends/history.js";
 import { createIdentity, prove, randomToken, verifyHost } from "../src/friends/identity.js";
@@ -51,6 +52,7 @@ it("sends one byte for liveness and starts every new link with a complete status
   expect(decode(encode({ type: "pulse" }))).toEqual({ type: "pulse" });
   expect(decode(encodeStatus(undefined, before)!)).toEqual({ type: "status", value: before });
   expect(encodeStatus(before, host.status())).toBeNull();
+  expect(encodeStatus(before, host.status(), { correctClock: true })).toBeNull();
   await host.command(0, move(host));
   const after = host.status(), update = encodeStatus(before, after)!;
   expect(update).not.toContain("seats");
@@ -63,24 +65,62 @@ it("sends one byte for liveness and starts every new link with a complete status
     expect(() => receiveUpdate(invalid, before)).toThrow();
   }
 });
-it("transmits only changed balances for a running clock and a disconnected seat", async () => {
+it("counts down from one host sample, including an off-turn disconnect, until the next correction", async () => {
   const { host } = await playing("rapid3");
-  const start = host.status();
+  const start = host.status(), game = host.history!.game;
   await host.advance(1000);
-  const tick = host.status(), clockFrame = encodeStatus(start, tick)!;
-  expect(clockFrame).toBe('~{"remaining":[179000,180000,180000,180000]}');
-  expect(receiveUpdate(clockFrame, start)).toEqual(tick);
+  const tick = host.status();
+  expect(encodeStatus(start, tick)).toBeNull();
+  expect(projectClocks(start, game, 1000)).toEqual(tick);
+  expect(start.remaining![0]).toBe(180000);
   host.detach(1);
   const detached = host.status();
-  expect(receiveUpdate(encodeStatus(tick, detached)!, tick)).toEqual(detached);
+  expect(receiveUpdate(encodeStatus(start, detached)!, start)).toEqual(detached);
   await host.advance(2000);
-  const next = host.status(), bankFrame = encodeStatus(detached, next)!;
-  expect(bankFrame).toContain('"banks":[60000,59000,60000,60000]');
+  const next = host.status(), bankFrame = encodeStatus(detached, next, { correctClock: true })!;
+  expect(encodeStatus(detached, next)).toBeNull();
+  expect(projectClocks(detached, game, 1000)).toEqual(next);
+  expect(next.banks).toEqual([60000, 59000, 60000, 60000]);
   expect(receiveUpdate(bankFrame, detached)).toEqual(next);
+  expect(() => receiveUpdate('~{"banks":[60000,59000,60000,60000]}', detached)).toThrow();
+  const atZero = projectClocks(next, game, 200000);
+  expect(atZero.remaining).toEqual([0, 180000, 180000, 180000]);
+  expect(atZero.banks).toEqual([60000, 0, 60000, 60000]);
+  expect(host.history!.game.result).toBeNull();
   host.setUnavailable(true, 2000);
   const paused = host.status();
   await host.advance(5000);
+  expect(receiveUpdate(encodeStatus(next, paused)!, next)).toEqual(paused);
+  expect(projectClocks(paused, game, 3000)).toBe(paused);
   expect(encodeStatus(paused, host.status())).toBeNull();
+});
+it("rebuilds the full replay from pushed actions and rejects a wrong hash or malformed action before installing", async () => {
+  const { host } = await playing("rapid3");
+  const replica = await History.create(host.history!.start, build);
+  let sample = host.status();
+  for (const action of [move(host), { base: 1, id: crypto.randomUUID(), action: { type: "resign" as const } }]) {
+    await host.advance((action.base + 1) * 1000);
+    expect(await host.command(host.history!.game.turn, action)).toBe(true);
+    const current = host.status(), record = host.history!.records[action.base];
+    const frame = encodeStatus(sample, current, { commit: record })!;
+    const message = decode(frame);
+    if (message.type !== "update" || !message.commit) throw Error("Missing committed action");
+    expect(message.commit.id).toBe(action.id);
+    expect(frame).not.toContain("stateHashAfter");
+    expect(receiveUpdate(frame, sample)).toEqual(current);
+    await expect(replica.verifyRecord({ ...message.commit, hash: replica.hash })).rejects.toThrow();
+    expect(replica.records).toHaveLength(action.base);
+    replica.install(await replica.verifyRecord({ ...message.commit, hash: current.hash! }));
+    const raw = JSON.parse(frame.slice(1));
+    for (const invalid of [{ ...raw, hash: null }, { ...raw, revision: 0 }, { ...raw, commit: { ...raw.commit, id: 1 } },
+      { ...raw, commit: { ...raw.commit, request: { type: "move", actor: 9, move: { from: 50, to: 51 } } } }]) {
+      expect(() => decode("~" + JSON.stringify(invalid))).toThrow();
+    }
+    sample = current;
+  }
+  expect(replica.game.result?.reason).toBe("abort");
+  expect(projectClocks(sample, replica.game, 5000)).toBe(sample);
+  expect(await replica.export()).toBe(await host.history!.export());
 });
 it("requires the current lobby settings and claims only vacant colors", async () => {
   const host = new FriendHost(await createIdentity(), build, storage(), 0);

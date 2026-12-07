@@ -1,6 +1,7 @@
 import type { DataConnection, Peer } from "peerjs";
 import type { PlayerColor } from "@li4chess/engine";
 import { canonicalJson, equalCanonical, sha256 } from "@li4chess/protocol";
+import { CLOCK_CORRECTION_MS, projectClocks } from "./clocks.js";
 import { scheduleComputer } from "./cpu.js";
 import { createIdentity, guestToken, prove, randomToken, verifyHost } from "./identity.js";
 import { History, type RecordEntry } from "./history.js";
@@ -15,7 +16,7 @@ const WAITING_FOR_HOST = "Waiting for the host to reconnect…";
 interface GuestSave { room: string; build: string; seat: PlayerColor | null; start: Start | null; records: RecordEntry[]; pending: Command | null }
 interface Link {
   conn: DataConnection; stage: "hello" | "joining" | "member" | "retired"; seat: PlayerColor | null;
-  nonce: string; timer: number; lastSeen: number; lastSent: number; status?: Status;
+  nonce: string; timer: number; lastSeen: number; lastSent: number; statusAt: number; status?: Status;
   resync?: "needed" | "requested";
 }
 const reason = (error: unknown) => error instanceof Error ? error.message : "Room unavailable.";
@@ -193,7 +194,7 @@ export class FriendSession {
   }
   private watch(conn: DataConnection, outbound: boolean) {
     const now = performance.now();
-    const link: Link = { conn, stage: "hello", seat: null, nonce: "", timer: 0, lastSeen: now, lastSent: now };
+    const link: Link = { conn, stage: "hello", seat: null, nonce: "", timer: 0, lastSeen: now, lastSent: now, statusAt: now };
     this.links.set(conn, link);
     if (outbound) this.guest = link;
     link.timer = window.setTimeout(() => {
@@ -208,11 +209,12 @@ export class FriendSession {
     });
     conn.on("data", data => {
       if (this.queued >= 32) { this.drop(link); return; }
+      const receivedAt = performance.now();
       this.enqueue(async () => {
         if (!this.links.has(conn) || link.stage === "retired") return;
         try {
           const message = decode(data);
-          link.lastSeen = performance.now();
+          link.lastSeen = receivedAt;
           if (this.host) await this.hostMessage(link, message);
           else await this.guestMessage(link, message);
         } catch (error) {
@@ -221,10 +223,12 @@ export class FriendSession {
             this.manualRetryOnly = true;
             clearTimeout(this.reconnectTimer); this.reconnectTimer = 0;
             this.notice = reason(error);
+            this.drop(link);
+          } else {
+            this.send(link, { type: "error", reason: reason(error).slice(0, 160) });
+            // Let the error frame flush before closing the channel.
+            window.setTimeout(() => this.drop(link), 50);
           }
-          else this.send(link, { type: "error", reason: reason(error).slice(0, 160) });
-          // Let the error frame flush before closing the channel.
-          window.setTimeout(() => this.drop(link), 50);
         }
       });
     });
@@ -295,7 +299,10 @@ export class FriendSession {
       case "ready": host.setReady(seat, m.ready, m.revision); break;
       case "command": {
         const accepted = await host.command(seat, m.value);
-        this.send(link, { type: "receipt", id: m.value.id, accepted }); break;
+        // The commit acknowledges a new command. A retry of an older one gets a fresh head.
+        if (!accepted) this.send(link, { type: "receipt", id: m.value.id, accepted: false });
+        else if (link.status && link.status.revision > m.value.base) link.status = undefined;
+        break;
       }
       case "pull": {
         const h = host.history;
@@ -349,8 +356,7 @@ export class FriendSession {
       const next = await this.replica.verify(m.id, m.events);
       if (!this.links.has(link.conn)) return;
       this.replica.install(next);
-      if (m.id === this.pending?.id) { this.pending = null; this.pendingSent = false; }
-      this.pulling = false; this.saveGuest(); this.syncGuest(link); return;
+      this.pulling = false; this.syncGuest(link, true); return;
     }
     if (m.type !== "status" && m.type !== "update") throw Error("Unexpected host message.");
     if (m.type === "update" && link.resync) return;
@@ -360,12 +366,32 @@ export class FriendSession {
       this.replica = await History.create(status.start, __ENGINE_BUILD__);
       this.saveGuest();
     }
+    let appliedCommit = false;
+    if (m.type === "update" && m.commit) {
+      if (!link.status?.start || status.revision !== link.status.revision + 1) {
+        // A missed status could also contain a seat or pause change. Recover both it and the journal.
+        this.synchronized = false;
+        link.resync = "requested";
+        this.send(link, { type: "resync" });
+        return;
+      }
+      if (!this.pulling && this.replica?.records.length === status.revision - 1) {
+        const next = await this.replica.verifyRecord({ ...m.commit, hash: status.hash! });
+        if (!this.links.has(link.conn)) return;
+        this.replica.install(next);
+        appliedCommit = true;
+      }
+    }
     link.status = status;
+    link.statusAt = link.lastSeen;
     this.status = status;
-    this.syncGuest(link);
+    this.syncGuest(link, appliedCommit);
   }
-  private syncGuest(link: Link) {
+  private syncGuest(link: Link, changedHistory = false) {
     const h = this.replica, s = link.status;
+    const confirmedPending = this.pending && h?.records[this.pending.base]?.id === this.pending.id;
+    if (confirmedPending) { this.pending = null; this.pendingSent = false; }
+    if (confirmedPending || changedHistory) this.saveGuest();
     if (!s || link.resync) return;
     if (this.notice === WAITING_FOR_HOST) this.notice = "";
     if (h && (h.records.length > s.revision || h.records.length === s.revision && s.hash !== h.hash)) {
@@ -385,15 +411,24 @@ export class FriendSession {
     const unavailable = this.fault || this.sleeping || !navigator.onLine || !this.brokerOpen && !hasGuest;
     if (this.host && unavailable !== this.host.unavailable) this.host.setUnavailable(unavailable, Date.now());
   }
-  private broadcast() {
+  private broadcast(correctAfterSleep = false) {
     if (!this.host || this.stopped) return;
     this.updateAvailability();
     this.status = this.host.status();
     this.synchronized = !this.fault;
+    const history = this.host.history;
+    const clockRunning = this.status.remaining !== null && !this.status.paused && !history?.game.result;
+    const now = performance.now();
     for (const link of this.links.values()) {
       if (link.stage !== "member") continue;
-      const frame = encodeStatus(link.status, this.status);
-      if (frame && this.send(link, frame)) link.status = this.status;
+      const previous = link.status;
+      const commit = previous?.start && previous.revision + 1 === this.status.revision ? history?.records[previous.revision] : undefined;
+      const correctClock = clockRunning && (correctAfterSleep || now - link.statusAt >= CLOCK_CORRECTION_MS);
+      const frame = encodeStatus(previous, this.status, { commit, correctClock });
+      if (frame && this.send(link, frame)) {
+        link.status = this.status;
+        link.statusAt = now;
+      }
     }
     this.scheduleCpu();
   }
@@ -421,16 +456,19 @@ export class FriendSession {
       this.tickQueued = false;
       const now = performance.now();
       if (this.host) {
+        const resumed = now - this.previousTick > SLEEP_GAP_MS;
         for (const link of this.links.values()) {
-          if (this.host.unavailable || now - this.previousTick > SLEEP_GAP_MS) link.lastSeen = now;
+          if (this.host.unavailable || resumed) link.lastSeen = now;
           else if (link.stage === "member" && now - link.lastSeen > SLEEP_GAP_MS) this.drop(link);
         }
         this.previousTick = now;
-        await this.host.advance(Date.now()); this.host.checkpoint(); this.broadcast();
+        await this.host.advance(Date.now()); this.host.checkpoint(); this.broadcast(resumed);
       } else if (this.guest?.stage === "member" && now - this.guest.lastSeen > SLEEP_GAP_MS) {
         this.synchronized = false; this.notice = WAITING_FOR_HOST;
         this.guest.resync = "needed";
         if (now - this.guest.lastSeen > SLEEP_GAP_MS * 3) this.drop(this.guest);
+      } else if (!this.sleeping && this.synchronized && this.guest?.status && this.replica) {
+        this.status = projectClocks(this.guest.status, this.replica.game, now - this.guest.statusAt);
       }
       for (const link of this.links.values()) {
         if (link.stage === "member" && now - link.lastSent >= IDLE_PULSE_MS) this.send(link, { type: "pulse" });

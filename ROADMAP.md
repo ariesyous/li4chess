@@ -51,7 +51,8 @@ Friend rooms now share the solo game's board controls and can use a capped free
 TURN relay. Both timed and untimed rooms passed on the public site with every
 connection restricted to TLS on port 443. A game between physical Wi-Fi and
 cellular devices remains a follow-up playtest.
-The 2026-12-07 update sends changed room data and one-byte idle heartbeats.
+Guests verify pushed moves, count clocks down locally between host corrections
+and use one-byte heartbeats during quiet periods.
 The deferred Worker/D1 service has its own deployment decision.
 [Friend rooms](docs/friend-rooms.md) · [Bandwidth measurements](docs/project-state.md#current-focus)
 

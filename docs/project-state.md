@@ -8,10 +8,18 @@ superseded handoffs.
 
 ## Current focus
 
-**Friend-room relay usage (2026-12-07, released).** The host now sends a full room status
+**Friend-room move delivery and clocks (2026-12-07).** Connected guests receive
+each committed action, regenerate its replay events and check the resulting hash.
+The committed ID acknowledges a guest move. Guests that reconnect or miss a
+revision still catch up from their last verified hash. In timed rooms the guest
+displays remaining time and disconnect allowances using its local monotonic
+clock. The host supplies balances on changes and every 15 seconds during a
+long turn. The host still handles increments, expirations and forfeits.
+
+**Earlier friend-room relay usage (2026-12-07, release `ebb0fed`).** The host sent a full room status
 on each new authenticated channel, followed by validated changed fields. Timed
-balances still come directly from the host. During idle untimed play, each
-direction uses a one-byte pulse and the existing silence deadline.
+balances came directly from the host. During idle untimed play, each
+direction used a one-byte pulse and the existing silence deadline.
 
 Pages published `ebb0fedd16173d38d5e32dd0b4f1c1f0f3905551`. On li4chess.org,
 four players completed an untimed opening, refreshed the host, rejoined a guest
@@ -51,6 +59,22 @@ counters. Its account-wide last-minute readings around the live trials were
 allow 0.15 MB/min untimed or 0.20 MB/min timed plus 0.1 MB per room for setup.
 At this pace, 500 MB covers about 110 half-hour untimed or 80 timed games.
 [TURN setup and transport](friend-rooms.md#free-turn-setup)
+
+**One relayed guest (same release and move pace).** In a second pair of live
+games, only Blue used TURN over TLS on port 443. The host used its public NAT
+address for that link, and Yellow and Green both connected directly. Over two
+minutes Blue exchanged 9,482 bytes of game messages untimed and 15,225 bytes
+at 10+5. Thirty idle untimed seconds accounted for 25 bytes of heartbeats and
+3,350 bytes on Blue's WebRTC connection. Each of the twelve moves had a status
+update, a guest request and a replay reply. The timed room also sent 120
+clock-only updates totalling 5,280 bytes.
+
+The two ends of Blue's link counted 24.4 KB/min untimed and 39.8 KB/min timed
+during play. Metered's account-wide minute readings around the trials included
+21.3 KB and 40.0 KB respectively. At six individual moves per minute, those
+browser counters project to 0.75 MB and 1.21 MB for thirty minutes including
+one setup. Allowing 20% extra traffic per game gives roughly 550 untimed or
+350 timed games per 500 MB when only the guest's end needs TURN.
 
 **Friend-room board and relay fix (2026-12-06, released).** The room view had
 omitted solo play's display controls and inherited the board component's

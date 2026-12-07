@@ -75,11 +75,9 @@ live game. Metered counts both incoming and outgoing relay traffic.
 [Open Relay guide](https://www.metered.ca/tools/openrelay/) ·
 [Metered pricing](https://www.metered.ca/stun-turn)
 
-For a four-player game where all three guests need the relay, budget about
-0.15 MB/min untimed or 0.20 MB/min timed, plus 0.1 MB to connect the room.
-At six individual moves per minute, that gives roughly 110 untimed or 80 timed
-half-hour games per 500 MB. Direct links carry their gameplay outside this
-allowance. Pace, reconnects and transport overhead affect actual usage.
+Connections that go directly to the host carry their game traffic outside the
+relay allowance. Move pace, reconnects and transport overhead affect usage.
+The measurement record lists the release and number of relayed guests for each estimate.
 [Measurement method and results](project-state.md#current-focus)
 
 1. In the Metered workspace, select the **500 MB Free** TURN plan. Leave
@@ -111,9 +109,17 @@ binds each command to that connection's color. The invite appears in the URL
 fragment and is removed upon entry.
 
 Each newly authenticated or reconnected channel receives the full room status.
-The host then sends only the fields that change. A move advertises the new
-revision and hash so guests can fetch and verify its events. Timed rooms also
-send changed clock balances, including a disconnected player's time allowance.
+For each new move, the host sends its command ID, action, revision and resulting
+position hash in one frame. Each guest applies the action to its last verified
+position, regenerates score and result events, and checks the hash before
+showing the move. The same frame acknowledges the moving guest's command.
+
+Timed guests count down from the latest host balances using their own elapsed
+time. The host includes fresh balances on moves, seat changes, pauses and
+reconnects. During a long turn it also corrects the clocks every 15 seconds.
+Guests freeze the display if the host goes silent. Only the host decides a
+timeout or a disconnect forfeit.
+
 During an untimed thinking break, each direction sends a one-byte pulse on
 the next one-second tick after two seconds without outgoing data. Normal game
 messages count as signs of life. The five-second silence check still detects
@@ -123,8 +129,8 @@ command with its original ID. WebRTC and TURN add their own transport traffic.
 
 The host processes one command at a time and saves its ID, action, resulting
 hash and clocks before acknowledging it. Reconnects can repeat the original
-request. Peers verify complete command batches from a Modern setup through the
-existing replay reader. A guest requests the next batch at its verified hash.
+request. A guest that falls behind requests one missing event batch at a time
+from its verified hash, then resumes direct move delivery.
 Each room supports 2,048 commands and bounded 60,000-byte frames. Export uses the
 existing replay-v2 format. Timers and seat credentials stay outside that format.
 
