@@ -8,13 +8,61 @@ superseded handoffs.
 
 ## Current focus
 
-**Friend-room move delivery and clocks (2026-12-07).** Connected guests receive
+**Friend-room move delivery and clocks (2026-12-07, release `324e097`).** Connected guests receive
 each committed action, regenerate its replay events and check the resulting hash.
 The committed ID acknowledges a guest move. Guests that reconnect or miss a
 revision still catch up from their last verified hash. In timed rooms the guest
 displays remaining time and disconnect allowances using its local monotonic
 clock. The host supplies balances on changes and every 15 seconds during a
 long turn. The host still handles increments, expirations and forfeits.
+
+Pages published `324e0971af5fed1f05a02a001055fd461468023c`. The release passed
+workspace type checks, unit tests and build. On Windows, 156 main browser tests,
+69 production-preview tests, nine project-path friend tests and ten root-path
+friend tests passed. Linux CI also ran the root-path suite through authenticated
+coturn over TCP. The browser tests covered a missed pushed move, a lost catch-up
+reply, a wrong hash, and a guest counting down through a long turn before the
+host's correction arrived. On li4chess.org, four humans recovered an untimed
+room after a host refresh and a guest rejoin. A 3+2 room with two humans and two
+CPUs also exported matching replays. Both scenarios passed on direct connections
+and again with every connection restricted to TURN over TLS on port 443.
+[PR #45](https://github.com/ariesyous/li4chess/pull/45) ·
+[PR checks](https://github.com/ariesyous/li4chess/actions/runs/47765575657) ·
+[Release checks](https://github.com/ariesyous/li4chess/actions/runs/47767135475) ·
+[Pages deployment](https://github.com/ariesyous/li4chess/actions/runs/47767135492)
+
+**One relayed guest on the live site.** Four isolated Windows Chromium
+141.0.7390.37 players used PeerJS Cloud. Blue connected to the host through
+Metered TURN over TLS on port 443. Yellow and Green used direct connections.
+Each two-minute game had twelve individual moves across the four seats. The
+untimed opening included 30 seconds without a move. At 10+5, a player moved
+every ten seconds. All four verified replay exports matched in each game and
+identified the deployed commit.
+
+| Live measurement on the relayed link | Untimed | 10+5 |
+| --- | ---: | ---: |
+| Setup, both ends | 12,682 B | 12,832 B |
+| Two minutes of play, both ends | 32,862 B | 34,150 B |
+| Game messages during play, counted once | 3,167 B | 4,077 B |
+| During play | 16.4 KB/min | 17.1 KB/min |
+| Thirty minutes plus one setup | 0.506 MB | 0.525 MB |
+| Games per 500 MB with 20% extra traffic per game | ~820 | ~790 |
+
+Blue received twelve verified actions and sent three move commands in each
+game. There were zero replay requests, replay replies or separate receipts.
+All twelve timed moves carried the host balances. The previous release sent
+120 standalone clock updates at this pace. During the 30-second untimed pause,
+the game exchanged 24 one-byte pulses and the two ends counted 6,432 bytes
+of connection traffic.
+
+The estimates sum the selected connection's sent and received bytes at both
+ends, use decimal MB and exclude the two direct links. Projected transfer per
+game is one setup plus 30 minutes at the sampled rate. Dividing 500 MB by
+1.2 times that figure allows for extra traffic. These browser counters estimate
+TURN use. Metered measures ingress and egress at the relay. The same test on
+the previous release projected 0.745 MB untimed and 1.206 MB at 10+5. The live
+change reduced those estimates by 32% and 56% respectively.
+[Metered bandwidth accounting](https://www.metered.ca/pricing)
 
 **Earlier friend-room relay usage (2026-12-07, release `ebb0fed`).** The host sent a full room status
 on each new authenticated channel, followed by validated changed fields. Timed

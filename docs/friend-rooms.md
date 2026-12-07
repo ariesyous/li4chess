@@ -75,9 +75,12 @@ live game. Metered counts both incoming and outgoing relay traffic.
 [Open Relay guide](https://www.metered.ca/tools/openrelay/) ·
 [Metered pricing](https://www.metered.ca/stun-turn)
 
-Connections that go directly to the host carry their game traffic outside the
-relay allowance. Move pace, reconnects and transport overhead affect usage.
-The measurement record lists the release and number of relayed guests for each estimate.
+With one relayed guest and two guests connected directly to the host, 500 MB
+covers roughly **820 untimed or 790 timed half-hour games** at six individual
+moves per minute. In the live test, thirty minutes at the measured rate plus
+one room setup came to 0.506 MB untimed and 0.525 MB at 10+5. The game counts
+include 20% extra traffic per game. Pace, reconnects and network conditions
+affect usage.
 [Measurement method and results](project-state.md#current-focus)
 
 1. In the Metered workspace, select the **500 MB Free** TURN plan. Leave
