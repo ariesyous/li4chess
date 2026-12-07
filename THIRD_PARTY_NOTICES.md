@@ -65,3 +65,9 @@ The browser runtime is generated with Emscripten 4.0.15. Its runtime code is
 available under MIT or University of Illinois/NCSA terms; the complete
 [Emscripten license](packages/tetrarch-engine/runtime/EMSCRIPTEN-LICENSE) and
 [authors](packages/tetrarch-engine/runtime/EMSCRIPTEN-AUTHORS) are retained.
+
+## PeerJS in private friend rooms
+
+PeerJS 1.5.5 is distributed under the MIT license, copyright 2015 Michelle Bu
+and Eric Zhang. The friend-room entry includes the upstream license and offers
+it for download. [Upstream source and license](https://github.com/peers/peerjs/blob/v1.5.5/LICENSE)

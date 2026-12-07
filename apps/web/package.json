@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "node ../../packages/tetrarch-engine/scripts/verify-runtime.mjs && tsc -p tsconfig.json --noEmit && vite build",
+    "build:friends": "node ../../packages/tetrarch-engine/scripts/verify-runtime.mjs && tsc -p tsconfig.json --noEmit && vite build --mode friends",
+    "test:e2e:friends": "playwright test --config playwright.friends.config.ts",
     "generate:social-preview": "node scripts/generate-social-preview.mjs",
     "generate:favicons": "node scripts/generate-favicons.mjs",
     "generate:guide-diagrams": "node scripts/generate-guide-diagrams.mjs",
@@ -16,11 +18,13 @@
     "test:e2e:production": "playwright test --config playwright.production.config.ts"
   },
   "dependencies": {
-    "@li4chess/tetrarch-engine": "workspace:*",
-    "@li4chess/protocol": "workspace:*",
     "@li4chess/bot": "workspace:*",
     "@li4chess/engine": "workspace:*",
+    "@li4chess/game-room": "workspace:*",
+    "@li4chess/protocol": "workspace:*",
+    "@li4chess/tetrarch-engine": "workspace:*",
     "@li4chess/ui-kit": "workspace:*",
+    "peerjs": "1.5.5",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },

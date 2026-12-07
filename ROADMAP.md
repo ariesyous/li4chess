@@ -1,6 +1,6 @@
 # li4chess roadmap
 
-Last reviewed: 2026-11-10. This is a capability roadmap, not a dated delivery
+Last reviewed: 2026-12-06. This is a capability roadmap, not a dated delivery
 promise. Milestone order and implementation choices are the working plan; the
 product decisions below were confirmed by the maintainer.
 
@@ -44,6 +44,12 @@ Teams/2v2 and other variants remain ideas. The local/CPU Pages release is a
 standalone outcome; no automatic progression to hosted play is planned.
 
 ## Current baseline
+
+**Private peer-to-peer rooms (2026-12-06).** The maintainer approved public Pages
+deployment of invite-only games with two to four humans, host-run CPUs, and timed
+or untimed play. The browser host owns play and recovery. Residential-to-cellular
+connectivity remains a follow-up playtest. See [Friend rooms](docs/friend-rooms.md).
+The deferred Worker/D1 service has its own deployment decision.
 
 The 2026-11-10 desktop sizing and captured-piece follow-up shipped through
 [PR #39](https://github.com/ariesyous/li4chess/pull/39) at release `33f3762` after

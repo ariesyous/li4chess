@@ -1,5 +1,5 @@
 import { ALL_COLORS, type PlayerColor } from "@li4chess/engine";
-import { check, LIMITS, validateAdmissionTiming, type AdmissionTiming } from "@li4chess/persistence";
+import { check, LIMITS, validateAdmissionTiming, type AdmissionTiming } from "@li4chess/persistence/model";
 import type { ActionRequest, RulesetStateV2 } from "@li4chess/protocol";
 
 export type TimingPolicy = AdmissionTiming["policy"];

@@ -1,7 +1,7 @@
 # li4chess
 
-Free, ad-free, open-source four-player chess. Play against the computer or share
-one device with friends, right in your browser. Inspired by [lichess](https://lichess.org).
+Free, ad-free, open-source four-player chess. Play against computers, share one
+device or invite friends to play online. Inspired by [lichess](https://lichess.org).
 
 [![CI](https://github.com/ariesyous/li4chess/actions/workflows/ci.yml/badge.svg)](https://github.com/ariesyous/li4chess/actions/workflows/ci.yml)
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
@@ -35,9 +35,17 @@ quick-start controls.
 - **Go again.** **Play again** starts a rematch with the same seats and difficulty
   levels; **Change settings** returns to setup with those choices retained.
 
-The public site supports local and CPU play. Human players share one device.
-Private multiplayer is available for local development; hosted multiplayer,
-accounts, matchmaking and ratings are deferred.
+### Play with friends
+
+Choose **Play with friends**, host a room and share the invite. Two to four people
+can play including the host. Guests choose a color and ready up. The host runs
+CPUs in the remaining seats. **Untimed** is the default. Timed rooms offer 3+2,
+5+5 and 10+5. [Open a friend room](https://li4chess.org/friends/).
+
+Keep the host tab open. A returning guest can reopen the invite in the same browser.
+Each player can export the moves they have received. Rooms use PeerJS Cloud for
+signaling and WebRTC for play. See [Friend rooms](docs/friend-rooms.md) for clocks,
+recovery and connectivity.
 
 ### A quick rules primer
 
@@ -131,6 +139,7 @@ To run those preview checks locally after building:
 
 ```sh
 pnpm --filter @li4chess/web test:e2e:production
+pnpm --filter @li4chess/web test:e2e:friends
 ```
 
 ### Deployment
@@ -142,12 +151,12 @@ See the [release notes and rollback procedure](docs/l1-release.md).
 
 Homepage metadata lives in [`apps/web/index.html`](apps/web/index.html); the
 information pages keep their metadata and full content in their own `index.html`
-files. Vite builds all five HTML entry points for static hosting. Internal links
+files. Vite builds five indexable pages and the private room entry for static hosting. Internal links
 follow the configured base, while canonical/search/social URLs use li4chess.org.
 Crawl files live in [`apps/web/public`](apps/web/public); keep every canonical
 URL and the sitemap in sync if the public domain changes.
 
-All five pages share an original four-color king favicon. Its editable source is
+The site uses an original four-color king favicon. Its editable source is
 [`favicon.svg`](apps/web/public/favicon.svg); regenerate the PNG, multi-size ICO
 and Apple touch icon with `pnpm --filter @li4chess/web generate:favicons`
 after installing Playwright Chromium.

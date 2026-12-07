@@ -280,6 +280,7 @@ input[type="file"]::file-selector-button { min-height: 44px; border: 1px solid v
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
 /* Opt-in local multiplayer shares primitives and board; keep invitation strings contained. */
 .online-entry { padding: 1rem; text-align: center; }
+.friend-entry { display: inline-block; padding: 12px 16px; border: 1px solid var(--line); border-radius: 3px; font-weight: 600; }
 .online-setup { max-width: 52rem; margin: 2rem auto; padding: 1rem; overflow-wrap: anywhere; }
 .online-setup button, .online-setup label { margin: .5rem; }
 .online-setup input { max-width: 100%; width: 30rem; }
