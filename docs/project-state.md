@@ -8,10 +8,27 @@ superseded handoffs.
 
 ## Current focus
 
-**Friend-room relay usage (2026-12-07).** The host now sends a full room status
+**Friend-room relay usage (2026-12-07, released).** The host now sends a full room status
 on each new authenticated channel, followed by validated changed fields. Timed
 balances still come directly from the host. During idle untimed play, each
 direction uses a one-byte pulse and the existing silence deadline.
+
+Pages published `ebb0fedd16173d38d5e32dd0b4f1c1f0f3905551`. On li4chess.org,
+four players completed an untimed opening, refreshed the host, rejoined a guest
+and exported matching verified replays. A 3+2 room with two humans and two
+CPUs also passed. Each scenario passed on direct connections and again with
+every connection forced through TURN over TLS on port 443.
+[PR #44](https://github.com/ariesyous/li4chess/pull/44) ·
+[PR checks](https://github.com/ariesyous/li4chess/actions/runs/47755184863) ·
+[Release checks](https://github.com/ariesyous/li4chess/actions/runs/47756490296) ·
+[Pages deployment](https://github.com/ariesyous/li4chess/actions/runs/47756490234)
+
+Windows passed the workspace type checks, unit suite and build, 156 main
+browser checks and 69 production-preview checks. Seven friend-room tests
+passed on the project path and eight on the custom-domain path with an
+authenticated loopback relay. The quiet-room test withheld traffic in each
+direction and verified recovery both after a missed move and after the reply
+to an outstanding replay pull was lost.
 
 Four isolated Chromium 141.0.7390.37 sessions on Windows forced both ends of
 all three host–guest connections through Metered TURN over TLS on port 443.
@@ -20,16 +37,19 @@ untimed sample included 30 seconds without moves. These are decimal MB/min
 from the sum of selected WebRTC connection bytes sent and received across
 all four browsers, excluding setup.
 
-| Scenario | Live baseline `de56be1` | Preview with sparse updates on `c18c5d0` |
-| --- | ---: | ---: |
-| Untimed | 0.352 | 0.072 |
-| Untimed, idle interval only | 0.290 | 0.039 |
-| 10 min + 5 sec | 0.370 | 0.120 |
+| Scenario | Previous release `de56be1` | Preview on `c18c5d0` with these changes | Live release `ebb0fed` |
+| --- | ---: | ---: | ---: |
+| Untimed | 0.352 | 0.072 | 0.075 |
+| Untimed, idle interval only | 0.290 | 0.039 | 0.039 |
+| 10 min + 5 sec | 0.370 | 0.120 | 0.121 |
 
-The preview used 143,462 bytes during untimed play and 239,230 during timed
-play. Joining all four seats used another 27–35 KB. Metered counts relay
-ingress and egress, including overhead outside these browser counters. Its
-analytics showed 172 KB for a minute around the timed run.
+The two live openings used 149,350 bytes untimed and 242,252 bytes timed.
+Connecting all four seats used another 30,656 and 36,658 bytes respectively.
+Metered counts ingress and egress, including overhead outside these browser
+counters. Its account-wide last-minute readings around the live trials were
+138 KB for the untimed run and 175 KB for the timed run. For capacity planning,
+allow 0.15 MB/min untimed or 0.20 MB/min timed plus 0.1 MB per room for setup.
+At this pace, 500 MB covers about 110 half-hour untimed or 80 timed games.
 [TURN setup and transport](friend-rooms.md#free-turn-setup)
 
 **Friend-room board and relay fix (2026-12-06, released).** The room view had

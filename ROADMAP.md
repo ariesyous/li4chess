@@ -51,8 +51,9 @@ Friend rooms now share the solo game's board controls and can use a capped free
 TURN relay. Both timed and untimed rooms passed on the public site with every
 connection restricted to TLS on port 443. A game between physical Wi-Fi and
 cellular devices remains a follow-up playtest.
+The 2026-12-07 update sends changed room data and one-byte idle heartbeats.
 The deferred Worker/D1 service has its own deployment decision.
-[Friend rooms](docs/friend-rooms.md)
+[Friend rooms](docs/friend-rooms.md) · [Bandwidth measurements](docs/project-state.md#current-focus)
 
 The 2026-11-10 desktop sizing and captured-piece follow-up shipped through
 [PR #39](https://github.com/ariesyous/li4chess/pull/39) at release `33f3762` after

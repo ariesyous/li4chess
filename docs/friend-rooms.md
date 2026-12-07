@@ -75,6 +75,13 @@ live game. Metered counts both incoming and outgoing relay traffic.
 [Open Relay guide](https://www.metered.ca/tools/openrelay/) ·
 [Metered pricing](https://www.metered.ca/stun-turn)
 
+For a four-player game where all three guests need the relay, budget about
+0.15 MB/min untimed or 0.20 MB/min timed, plus 0.1 MB to connect the room.
+At six individual moves per minute, that gives roughly 110 untimed or 80 timed
+half-hour games per 500 MB. Direct links carry their gameplay outside this
+allowance. Pace, reconnects and transport overhead affect actual usage.
+[Measurement method and results](project-state.md#current-focus)
+
 1. In the Metered workspace, select the **500 MB Free** TURN plan. Leave
    auto-reload off. Open **TURN Server & SFU → Credentials**, create a credential
    for li4chess, and use **Get credential → Show API Key**.
