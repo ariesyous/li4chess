@@ -65,7 +65,13 @@ TURN service. The Pages build can fetch ICE servers from a Metered Free account.
 WebRTC selects a direct or relayed connection for each guest. The returned
 configuration includes UDP, TCP and TLS routes. A quota or provider outage
 can prevent a relay-only join. Direct games can still connect.
-[PeerJS announcement](https://github.com/orgs/peers/discussions/1172) ·
+[PeerJS announcement](https://github.com/orgs/peers/discussions/1172)
+
+The li4chess workspace shows a free 500 MB monthly TURN allowance with no card
+or auto-reload. Metered's Open Relay guide uses the same credential endpoint
+and advertises 20 GB per month. The workspace and current TURN pricing both
+show 500 MB, so that is the operating limit for li4chess.
+[Open Relay guide](https://www.metered.ca/tools/openrelay/) ·
 [Metered pricing](https://www.metered.ca/stun-turn)
 
 1. In the Metered workspace, select the **500 MB Free** TURN plan. Leave
@@ -105,8 +111,11 @@ existing replay-v2 format. Timers and seat credentials stay outside that format.
 
 ## Connectivity and privacy checks
 
-The initial release established direct connections. The relay follow-up and
-its test results are recorded in [Project state](project-state.md#current-focus).
+On li4chess.org, four Chromium browsers played an untimed opening, recovered
+after a host refresh and a guest reconnect, and exported identical verified
+replays. A 3+2 room with two humans and two CPUs also matched. Both rooms
+passed with direct connections and with every browser restricted to TURN over
+TLS on port 443. [Deployment record](project-state.md#current-focus)
 
 - Play a complete game with the same HTTPS build on separate home Wi-Fi and
   cellular networks, including a phone host. Exercise background/sleep, host

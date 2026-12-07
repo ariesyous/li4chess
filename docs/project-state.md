@@ -8,16 +8,41 @@ superseded handoffs.
 
 ## Current focus
 
-**Friend-room board and relay follow-up (2026-12-06).** The room view had
+**Friend-room board and relay fix (2026-12-06, released).** The room view had
 omitted solo play's display controls and inherited the board component's
-visible-letter default. The two screens now share display preferences, board
-sizing, rotation, Zen controls and the detailed move/points history.
+visible-letter default. Both screens now use the same controls for piece-owner
+letters, board size, rotation and Zen, and show the same move and score history.
+Letters default to off. Each browser keeps its own preference.
 
 The initial release relied on the PeerJS client's discontinued TURN service.
 The maintainer requested relay support with zero spend. A dedicated credential
 was created in the li4chess Metered workspace on its 500 MB, no-card TURN
 plan and the browser-scoped lookup URL was saved in GitHub Actions.
 [Friend room setup](friend-rooms.md#free-turn-setup)
+
+Pages published `de56be1d87f52df140e5ea91d2b87cb2032caafb`. On li4chess.org,
+four independent Chromium 141 sessions played an untimed opening, recovered
+after a host refresh and a guest reconnect, and exported identical verified
+replays carrying that revision. A timed 3+2 room with two humans and two CPUs
+also matched. Both rooms passed with direct connections and again with every
+browser restricted to TURN over TLS on port 443. The selected candidates
+reported TLS at both ends of all four relayed connections. Across the eight
+room document loads in each run, the browser completed zero analytics requests.
+A phone-sized solo game also played through three CPU replies. These checks
+used one Windows machine. A physical Wi-Fi-to-cellular game remains untested.
+[PR #43](https://github.com/ariesyous/li4chess/pull/43) ·
+[PR CI](https://github.com/ariesyous/li4chess/actions/runs/47748046544) ·
+[Pages deployment](https://github.com/ariesyous/li4chess/actions/runs/47749173900)
+
+Post-merge CI passed lint, unit tests, build, the main browser and production
+preview suites, and friend-room tests on both Pages base paths. The root-path
+test required two browsers to play through an authenticated coturn TCP relay.
+[Main CI](https://github.com/ariesyous/li4chess/actions/runs/47749173864)
+
+The extended multiplayer suite passed on `6e62a42`, whose tree matches the
+deployed revision. It covered D1 persistence, GameRoom timing, four-browser
+recovery, completed replay export and rematches.
+[Extended multiplayer validation](https://github.com/ariesyous/li4chess/actions/runs/47748333846)
 
 On Windows, Chromium passed all 156 solo checks, 69 production-preview checks,
 and seven friend-room checks at both Pages base paths. A loopback TURN server
