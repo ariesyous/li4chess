@@ -49,7 +49,8 @@ to off. Zen mode and display preferences stay on each player's browser.
 
 PeerJS Cloud introduces the browsers. WebRTC can use a direct connection or
 a configured TURN relay, including TLS on port 443 when a network blocks UDP.
-Friends receive moves as they happen and clock or seat updates when needed.
+Guests verify each move as it arrives. Their clocks count down locally. The host
+corrects them on moves and every 15 seconds during a long turn, and decides timeouts.
 During an untimed thinking break the game sends only one-byte heartbeats.
 [Friend room setup, clocks and recovery](docs/friend-rooms.md)
 
