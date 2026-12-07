@@ -43,9 +43,13 @@ CPUs in the remaining seats. **Untimed** is the default. Timed rooms offer 3+2,
 5+5 and 10+5. [Open a friend room](https://li4chess.org/friends/).
 
 Keep the host tab open. A returning guest can reopen the invite in the same browser.
-Each player can export the moves they have received. Rooms use PeerJS Cloud for
-signaling and WebRTC for play. See [Friend rooms](docs/friend-rooms.md) for clocks,
-recovery and connectivity.
+Each player can export the moves they have received. **Your game → Board display**
+has the same piece-owner letters and size controls as solo play. Letters default
+to off. Zen mode and display preferences stay on each player's browser.
+
+PeerJS Cloud introduces the browsers. WebRTC can use a direct connection or
+a configured TURN relay, including TLS on port 443 when a network blocks UDP.
+[Friend room setup, clocks and recovery](docs/friend-rooms.md)
 
 ### A quick rules primer
 

@@ -4,6 +4,7 @@ import { useMemo, type CSSProperties, type ReactNode, type Ref } from "react";
 import { capturedPiecesByPlayer } from "../game/capturedPieces.js";
 import { CapturedPieces } from "./CapturedPieces.js";
 
+export const squareLabel = (square: number) => `${String.fromCharCode(97 + square % 14)}${Math.floor(square / 14) + 1}`;
 const directions = ["bottom", "left", "top", "right"] as const;
 const points = (value: number) => Number.isInteger(value) ? String(value) : value.toFixed(2);
 
@@ -39,5 +40,26 @@ export function GameResultPanel({ state, headingRef, children }: { state: GameSt
     </li>)}</ol>
     {state.result.reason !== "abort" && <p>Final points determine every placement, including eliminated players.</p>}
     {children}
+  </section>;
+}
+
+export function GameHistoryPanel({ state, moveListId = "move-history" }: { state: GameState; moveListId?: string }) {
+  const events = [
+    ...ALL_COLORS.flatMap(color => state.players[color].forfeit ? [{
+      sequence: state.players[color].forfeit!.sequence,
+      text: `${PLAYER_COLOR_NAME[color]} ${state.players[color].forfeit!.reason === "resign" ? "resigned" : "timed out"}; its King walks automatically while live.`,
+    }] : []),
+    ...state.randomActions.map(action => ({ sequence: action.sequence, text: `${PLAYER_COLOR_NAME[action.actor]} walking King: ${squareLabel(action.move.from)}–${squareLabel(action.move.to)}` })),
+  ].sort((a, b) => a.sequence - b.sequence);
+  return <section className="card history-card"><h2>Move history</h2>
+    <ol data-testid={moveListId} className="move-list" tabIndex={0} aria-label="Move history, scroll to inspect earlier moves">{state.moveHistory.map((move, index) => <li key={index}>
+      <span className="history-owner" style={{ "--seat-color": PLAYER_COLOR_HEX[move.piece.owner] } as CSSProperties}>{PLAYER_COLOR_NAME[move.piece.owner]}</span> {move.piece.type}{squareLabel(move.from)}{move.captured ? "x" : "-"}{squareLabel(move.to)}{move.promotion ? `=${move.promotion}` : ""}{move.castle ? ` (${move.castle} castle)` : ""}{move.isCheck.length ? "+" : ""}{move.eliminates.length ? " · elimination" : ""}
+    </li>)}</ol>
+    {!state.moveHistory.length && <p className="subtle">The first move starts the story.</p>}
+    <h3>Points</h3><ol data-testid="award-ledger" className="event-list" tabIndex={0} aria-label="Points history">{state.awardLedger.map(award => <li key={award.sequence}>
+      {PLAYER_COLOR_NAME[award.recipient]} +{points(award.delta)} {award.rule === "multi-check" ? "multiple kings checked" : award.rule} — {points(award.total)} pts
+    </li>)}</ol>
+    {!state.awardLedger.length && <p className="subtle">Captures, checks and results earn points.</p>}
+    {!!events.length && <><h3>Game events</h3><ol className="event-list" tabIndex={0} aria-label="Game events">{events.map(event => <li key={event.sequence}>{event.text}</li>)}</ol></>}
   </section>;
 }

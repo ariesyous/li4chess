@@ -8,6 +8,25 @@ superseded handoffs.
 
 ## Current focus
 
+**Friend-room board and relay follow-up (2026-12-06).** The room view had
+omitted solo play's display controls and inherited the board component's
+visible-letter default. The two screens now share display preferences, board
+sizing, rotation, Zen controls and the detailed move/points history.
+
+The initial release relied on the PeerJS client's discontinued TURN service.
+The maintainer requested relay support with zero spend. A dedicated credential
+was created in the li4chess Metered workspace on its 500 MB, no-card TURN
+plan and the browser-scoped lookup URL was saved in GitHub Actions.
+[Friend room setup](friend-rooms.md#free-turn-setup)
+
+On Windows, Chromium passed all 156 solo checks, 69 production-preview checks,
+and seven friend-room checks at both Pages base paths. A loopback TURN server
+carried moves between two relay-only browsers and their verified replays matched.
+The board test exercised solo-to-room preferences, independent host/guest
+views, rotation, keyboard resizing and Zen. The inspected 1440×920 view fit
+a 700 px board with display settings open. The 390 px guest view kept all
+four armies visible at its own orientation.
+
 **Private friend rooms (2026-12-06, released).** Two to four people can play
 with host-run CPUs. Untimed is the default and holds an absent active seat.
 Timed games offer 3+2, 5+5 and 10+5 with a 60-second guest disconnect bank.

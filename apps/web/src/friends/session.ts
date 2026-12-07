@@ -5,6 +5,7 @@ import { scheduleComputer } from "./cpu.js";
 import { createIdentity, guestToken, prove, randomToken, verifyHost } from "./identity.js";
 import { History, type RecordEntry } from "./history.js";
 import { FriendHost, HEARTBEAT_MS, HOST_KEY, SaveFailure, SLEEP_GAP_MS, write } from "./host.js";
+import { FriendIce } from "./ice.js";
 import { decode, encode, ROOM_ID, validCommand, VERSION, type Command, type Intention, type Message, type Preset, type Start, type Status } from "./protocol.js";
 
 const GUEST_KEY = "li4chess.friend-guest.v1";
@@ -24,6 +25,7 @@ export class FriendSession {
   private host: FriendHost | null = null;
   private replica: History | null = null;
   private peer?: Peer;
+  private ice = new FriendIce(__FRIEND_TURN_URL__);
   private links = new Map<DataConnection, Link>();
   private guest?: Link;
   private build = "";
@@ -132,7 +134,7 @@ export class FriendSession {
     if (this.opening || this.stopped || !this.room || !this.role) return;
     this.opening = true;
     try {
-      const { Peer } = await import("peerjs");
+      const [{ Peer }] = await Promise.all([import("peerjs"), this.ice.refreshIfDue()]);
       if (this.stopped) return;
       if (this.peer?.disconnected && !this.peer.destroyed) { this.peer.reconnect(); return; }
       if (this.peer && !this.peer.destroyed) {
@@ -140,7 +142,7 @@ export class FriendSession {
         return;
       }
       this.notice = this.history ? "Reconnecting to the room…" : "Connecting to the room service…";
-      const peer = new Peer(this.role === "host" ? this.room : "li4g-" + randomToken(), { debug: 0 });
+      const peer = new Peer(this.role === "host" ? this.room : "li4g-" + randomToken(), { debug: 0, config: this.ice.config });
       this.peer = peer;
       const current = () => !this.stopped && this.peer === peer;
       clearTimeout(this.brokerTimer);
@@ -188,7 +190,7 @@ export class FriendSession {
     this.links.set(conn, link);
     if (outbound) this.guest = link;
     link.timer = window.setTimeout(() => {
-      if (outbound) this.notice = "The browsers could not connect. Retry or try another network.";
+      if (outbound) this.notice = this.ice.joinFailure;
       this.drop(link);
     }, 20000);
     conn.on("open", () => {
@@ -223,6 +225,7 @@ export class FriendSession {
     conn.on("error", () => this.drop(link));
     const rtc = conn.peerConnection;
     rtc?.addEventListener("connectionstatechange", () => {
+      if (rtc.connectionState === "failed" && outbound && link.stage === "hello" && this.links.has(conn)) this.notice = this.ice.joinFailure;
       if (rtc.connectionState === "failed" || rtc.connectionState === "closed") this.drop(link);
     });
   }
@@ -384,6 +387,7 @@ export class FriendSession {
   }
   private tick() {
     if (this.tickQueued || this.fault) return;
+    if (this.role && !this.sleeping && navigator.onLine) void this.ice.refreshIfDue();
     this.tickQueued = true;
     this.enqueue(async () => {
       this.tickQueued = false;
@@ -441,6 +445,7 @@ export class FriendSession {
   }
   close() {
     this.stopped = true; this.cancelCpu();
+    this.ice.close();
     clearInterval(this.timer); clearTimeout(this.reconnectTimer); clearTimeout(this.brokerTimer);
     window.removeEventListener("pagehide", this.sleep); window.removeEventListener("offline", this.sleep);
     window.removeEventListener("online", this.wake); window.removeEventListener("pageshow", this.wake);

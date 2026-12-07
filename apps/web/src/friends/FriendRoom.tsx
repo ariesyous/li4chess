@@ -1,8 +1,9 @@
 import { ALL_COLORS, canClaimWin, hasLiveKing, isLivePiece, isPlayerInCheck, legalMoves, type PlayerColor } from "@li4chess/engine";
 import { Board, PLAYER_COLOR_HEX, PLAYER_COLOR_NAME } from "@li4chess/ui-kit";
 import { useEffect, useMemo, useReducer, useState, type CSSProperties } from "react";
-import { GameResultPanel, PlayerPanels } from "../components/GamePanels.js";
-import { useBoardSize } from "../game/useBoardSize.js";
+import { BoardDisplaySettings, BoardTools, GameHeader, useBoardDisplay } from "../components/BoardDisplay.js";
+import { GameHistoryPanel, GameResultPanel, PlayerPanels, squareLabel } from "../components/GamePanels.js";
+import { Icon } from "../components/Icon.js";
 import { inviteLink, inviteRoom } from "./identity.js";
 import { MAX_COMMANDS, PRESETS, ROOM_ID, type Preset } from "./protocol.js";
 import { FriendSession } from "./session.js";
@@ -24,7 +25,9 @@ function Leave({ session }: { session: FriendSession }) {
 }
 function RoomBoard({ session }: { session: FriendSession }) {
   const h = session.history!, state = h.game, seat = session.seat!, s = session.status;
-  const sizing = useBoardSize(false);
+  const display = useBoardDisplay();
+  const { sizing, zen } = display;
+  const bottomColor = display.rotateToMover ? state.turn : seat;
   const [selection, setSelection] = useState<{ hash: string; square: number } | null>(null);
   const [exportMessage, setExportMessage] = useState("");
   const selected = selection?.hash === h.hash ? selection.square : null;
@@ -52,31 +55,41 @@ function RoomBoard({ session }: { session: FriendSession }) {
     h.records.length >= MAX_COMMANDS ? "Room history limit reached. Export your replay." : !session.synchronized ? "Reconnecting to the host…" :
     s?.paused ? missing.length ? "Paused · Waiting for " + missing.join(", ") : "Host paused" : session.pending ? "Confirming move…" :
     (canMove ? "Your turn · " : "") + name(state.turn) + " to move";
-  return <main className="game-shell local-game friends-game" style={sizing.style} ref={sizing.shellRef}>
+  return <main className={`game-shell local-game friends-game${zen ? " zen" : ""}`} style={sizing.style} ref={sizing.shellRef}>
     <div className="board-viewport" aria-hidden="true" ref={sizing.viewportRef} />
-    <header className="app-header"><div><h1>Friend game</h1><span>Standard FFA · {PRESETS[h.start.clock].label}</span></div><Leave session={session} /></header>
+    <GameHeader display={display} context={"Friend game · " + PRESETS[h.start.clock].label}>
+      <Leave session={session} />
+    </GameHeader>
     <div className="game-layout" ref={sizing.layoutRef}>
       <section className="play-area" aria-label="Game board and players" ref={sizing.boardAreaRef}>
         <div className="board-frame" ref={sizing.frameRef}>
-          <div className="turn-banner" data-testid="friend-turn" role="status">{statusText}</div>
-          <p className="board-help">You play {name(seat)}. Select a piece, then a marked square.</p>
+          <div className="turn-banner" data-testid="friend-turn" role="status" aria-atomic="true">
+            <span>Turn {state.turnNumber} — <strong>{statusText}</strong>{!state.result && checked.has(state.turn) && " · Check"}</span>
+          </div>
+          <p className={zen ? "sr-only" : "board-help"} role="status">{selected === null || !canMove
+            ? "You play " + name(seat) + ". Select a piece, then a marked square."
+            : squareLabel(selected) + " selected · " + targets.size + " legal destinations. Choose a marked square."}</p>
           <div className="arena">
             <div className="board-slot" ref={sizing.boardRef}><Board board={state.board} selectedSquare={canMove ? selected : null}
-              onSquareClick={click} onClearSelection={() => setSelection(null)} bottomColor={seat} legalTargets={targets}
+              onSquareClick={click} onClearSelection={() => setSelection(null)} bottomColor={bottomColor} legalTargets={targets}
+              showOwnerLetters={display.showOwnerLetters}
               checkedColors={checked} deadSquares={dead} lastMove={state.moveHistory.at(-1) ?? null} /></div>
-            <PlayerPanels state={state} bottomColor={seat} checkedColors={checked} ownSeat={seat} clocks={s?.remaining?.map(clockText)} />
+            <PlayerPanels state={state} bottomColor={bottomColor} checkedColors={checked} ownSeat={seat} clocks={s?.remaining?.map(clockText)} />
           </div>
+          <BoardTools display={display} bottomColor={bottomColor} />
         </div>
+        {zen && session.notice && <p className="notice" role="status">{session.notice}</p>}
+        {zen && !session.synchronized && !session.fault && <button onClick={() => session.retry()}>Retry connection</button>}
         <GameResultPanel state={state}><button type="button" onClick={() => void download()}>Download result replay</button></GameResultPanel>
       </section>
-      <aside className="game-sidebar">
-        <section className="card"><h2>Your game</h2><p>{name(seat)} · {session.role === "host" ? "You host this room" : "Your seat"}</p>
+      {!zen && <aside className="game-sidebar" aria-label="Game controls and history">
+        <section className="card controls"><h2>Your game</h2><p>{name(seat)} · {session.role === "host" ? "You host this room" : "Your seat"}</p>
           {s?.banks && s.seats.map((v, i) => v.human && !v.connected && state.players[i as PlayerColor].status === "active" &&
             <p key={i}>{name(i)} disconnected · {clockText(s.banks![i])} allowance left</p>)}
           {session.notice && <p role="status">{session.notice}</p>}
           {!session.synchronized && !session.fault && <button onClick={() => session.retry()}>Retry connection</button>}
           <div className="button-row">
-            <button onClick={() => void download()}>Export replay</button>
+            <button onClick={() => void download()}><Icon name="download" />Export replay</button>
             {!state.result && state.players[seat].status === "active" && <button disabled={!usable} onClick={() => {
               const opening = ALL_COLORS.some(c => state.completedMoves[c] < 3);
               if (confirm(opening ? "Resign and abort this opening game for everyone?" : "Resign your seat? Your King will walk automatically.")) session.act({ type: "resign" });
@@ -86,15 +99,13 @@ function RoomBoard({ session }: { session: FriendSession }) {
             }}>Claim Win</button>}
           </div>
           {exportMessage && <p role="status">{exportMessage}</p>}
+          <BoardDisplaySettings display={display} />
         </section>
-        <section className="card history-card"><h2>Move history</h2><ol className="move-list" data-testid="friend-history">
-          {state.moveHistory.map((m, i) => <li key={i}>{name(m.piece.owner)} · {m.piece.type} {squareName(m.from)}–{squareName(m.to)}</li>)}
-        </ol></section>
-      </aside>
+        <GameHistoryPanel state={state} moveListId="friend-history" />
+      </aside>}
     </div>
   </main>;
 }
-function squareName(square: number) { return String.fromCharCode(97 + square % 14) + (Math.floor(square / 14) + 1); }
 
 export function FriendRoom() {
   const [, refresh] = useReducer(n => n + 1, 0);
@@ -139,7 +150,7 @@ export function FriendRoom() {
             <label>Invite link<input type="text" autoComplete="off" value={input} onChange={e => setInput(e.target.value)} /></label>
             <button disabled={!loaded || !input.trim()}>Join room</button>
           </form></>}
-      <p className="subtle">PeerJS Cloud connects the browsers. Other participants may see your network address.
+      <p className="subtle">PeerJS Cloud connects the browsers. {__FRIEND_TURN_URL__ && "Metered can relay the encrypted connection when needed. "}Other participants may see your network address.
         {" "}<a href={import.meta.env.BASE_URL + "privacy/#friend-rooms"}>Privacy</a> · <a download="PeerJS-LICENSE.txt" href={peerLicense}>PeerJS license</a></p>
     </section>}
     {s && <section className="card">

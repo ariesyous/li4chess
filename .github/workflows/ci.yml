@@ -55,7 +55,19 @@ jobs:
       - name: Test private friend rooms on the custom-domain path
         env:
           LI4CHESS_PREVIEW_BASE: /
+          LI4CHESS_LOCAL_TURN: "1"
+          FRIEND_TURN_CREDENTIALS_URL: https://li4chess-test.metered.live/api/v1/turn/credentials?apiKey=fixture
         run: |
+          # Only the credential response is mocked. Two real browsers must
+          # exchange game moves through an authenticated TURN-over-TCP relay.
+          sudo systemctl mask coturn.service
+          sudo apt-get install -y --no-install-recommends coturn
+          turnserver -n --listening-ip=127.0.0.1 --relay-ip=127.0.0.1 --listening-port=3479 \
+            --min-port=51000 --max-port=51031 --lt-cred-mech --realm=li4chess-test \
+            --user=browser:room-test --allow-loopback-peers --no-cli --no-tls --no-dtls \
+            --pidfile="$RUNNER_TEMP/friend-turn.pid" --log-file=stdout > "$RUNNER_TEMP/friend-turn.log" 2>&1 &
+          relay_pid=$!
+          trap 'kill "$relay_pid" 2>/dev/null || true' EXIT
           pnpm --filter @li4chess/web build --base /
           pnpm --filter @li4chess/web test:e2e:friends
 

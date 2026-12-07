@@ -1,9 +1,10 @@
 /**
- * Per-browser display choices for the local game screen. Reads and writes tolerate blocked or full storage:
+ * Per-browser display choices shared by solo play and friend rooms. Reads and writes tolerate blocked or full storage:
  * a choice still applies for the current visit, it just is not remembered.
  */
 export const BOARD_SIZE_KEY = "li4chess.board-size";
 export const ZEN_MODE_KEY = "li4chess.zen-mode";
+const OWNER_LETTERS_KEY = "li4chess.show-owner-letters";
 
 /** Smallest custom board in CSS pixels, allowing phone and tablet users to shrink the board too. */
 export const MIN_BOARD_SIZE = 280;
@@ -49,6 +50,16 @@ export function readZenMode(storage: PreferenceStorage | null = browserStorage()
 export function writeZenMode(zen: boolean, storage: PreferenceStorage | null = browserStorage()): void {
   try { storage?.setItem(ZEN_MODE_KEY, String(zen)); }
   catch { /* Zen mode still applies to this visit without browser storage. */ }
+}
+
+export function readOwnerLetters(storage: PreferenceStorage | null = browserStorage()): boolean {
+  try { return storage?.getItem(OWNER_LETTERS_KEY) === "true"; }
+  catch { return false; }
+}
+
+export function writeOwnerLetters(show: boolean, storage: PreferenceStorage | null = browserStorage()): void {
+  try { storage?.setItem(OWNER_LETTERS_KEY, String(show)); }
+  catch { /* The choice still applies for this visit. */ }
 }
 
 /**
