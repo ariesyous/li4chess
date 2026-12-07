@@ -39,6 +39,9 @@ jobs:
         env:
           PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
 
+      - name: Verify the private room entry is in the site artifact
+        run: test -s apps/web/dist/friends/index.html
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: apps/web/dist

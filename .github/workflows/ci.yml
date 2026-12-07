@@ -49,6 +49,16 @@ jobs:
       - name: Verify bundled default hybrid and asset failure recovery
         run: pnpm --filter @li4chess/web test:e2e:production
 
+      - name: Test private friend rooms on the project path
+        run: pnpm --filter @li4chess/web test:e2e:friends
+
+      - name: Test private friend rooms on the custom-domain path
+        env:
+          LI4CHESS_PREVIEW_BASE: /
+        run: |
+          pnpm --filter @li4chess/web build --base /
+          pnpm --filter @li4chess/web test:e2e:friends
+
       - name: Retain failed local-play browser diagnostics
         if: failure()
         uses: actions/upload-artifact@v4

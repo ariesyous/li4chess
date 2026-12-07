@@ -1,0 +1,9 @@
+.friends-lobby .app-header h1, .friends-game .app-header h1 { font-size: 1.55rem; margin: 0; }
+.friends-lobby .card { margin-bottom: 16px; }
+.friends-lobby .card > label, .friends-lobby form { margin: 16px 0; }
+.friends-lobby input { flex: 1; min-width: 0; }
+.friends-lobby .seat-grid { margin: 18px 0; }
+.friends-lobby .seat-row p { margin-bottom: 4px; }
+.friends-lobby .subtle { margin-top: 18px; }
+.friends-game .app-header span { color: var(--muted); font-size: .85rem; }
+.friends-game .player-state { font-variant-numeric: tabular-nums; }

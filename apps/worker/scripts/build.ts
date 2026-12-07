@@ -20,7 +20,9 @@ await runNode(resolve(dirname(webRequire.resolve("vite/package.json")), "bin/vit
 assertBuildUnchanged(producer, root);
 if (beforePages) assert.deepEqual(await fileMap(pages), beforePages, "Workers build must preserve Pages output");
 const html = await readFile(resolve(assets, "index.html"), "utf8");
-assert.match(html, /src="\/assets\//); assert(!html.includes("/li4chess/"));
+assert.match(html, /src="\/assets\//);
+assert.doesNotMatch(html, /\b(?:src|href)=["']\/li4chess(?:[/?#]|["'])/i,
+  "Workers links and assets must use the root base path");
 const hashes = await fileMap(assets);
 assert(Object.keys(hashes).some(name => /^assets\/cpu\.worker-.*\.js$/.test(name)), "Bundled CPU Worker required");
 await writeFile(resolve(generated, "artifact.json"), JSON.stringify({ producer, target: "workers", basePath: "/", multiplayer,

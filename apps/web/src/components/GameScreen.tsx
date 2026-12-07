@@ -2,21 +2,19 @@ import { ALL_COLORS, PlayerColor, isPlayerInCheck, isLivePiece, hasLiveKing, can
 import { CPU_POLICIES } from "@li4chess/bot";
 import type { CpuLevel } from "@li4chess/bot";
 import { Board, PLAYER_COLOR_HEX, PLAYER_COLOR_NAME } from "@li4chess/ui-kit";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { SeatSetups, useLocalGame } from "../game/useLocalGame.js";
 import type { ResumedGame } from "../game/localSave.js";
 import { BOARD_SIZE_STEP, readZenMode, writeZenMode } from "../game/displayPrefs.js";
 import { useBoardSize } from "../game/useBoardSize.js";
 import { BoardResizer } from "./BoardResizer.js";
-import { CapturedPieces } from "./CapturedPieces.js";
-import { capturedPiecesByPlayer } from "../game/capturedPieces.js";
+import { GameResultPanel, PlayerPanels } from "./GamePanels.js";
 import { RulesHelp } from "./RulesHelp.js";
 import { Credits } from "./Credits.js";
 import { Icon } from "./Icon.js";
 
 const squareLabel = (square: number) => `${String.fromCharCode(97 + square % 14)}${Math.floor(square / 14) + 1}`;
-const directions = ["bottom", "left", "top", "right"] as const;
 const points = (value: number) => Number.isInteger(value) ? String(value) : value.toFixed(2);
 const OWNER_LETTERS_KEY = "li4chess.show-owner-letters";
 
@@ -53,7 +51,6 @@ export function GameScreen({ seats, onRestart, resumed }: { seats: SeatSetups; o
   }, [state.result]);
   const bottomColor = rotateToMover ? state.turn : PlayerColor.Red;
   const lastMove = state.moveHistory.at(-1) ?? null;
-  const captures = useMemo(() => capturedPiecesByPlayer(state.moveHistory), [state.moveHistory]);
   const deadSquares = new Set(state.board.flatMap((piece, square) => piece && !isLivePiece(state, piece) ? [square] : []));
   const checkedColors = new Set(ALL_COLORS.filter(color => hasLiveKing(state, color) && isPlayerInCheck(state, color)));
   const previous = useRef({ state, checkedColors });
@@ -130,19 +127,7 @@ export function GameScreen({ seats, onRestart, resumed }: { seats: SeatSetups; o
             showOwnerLetters={showOwnerLetters}
             selectedSquare={selectedSquare} legalTargets={legalTargets} checkedColors={checkedColors} deadSquares={deadSquares}
             lastMove={lastMove ? { from: lastMove.from, to: lastMove.to } : null} bottomColor={bottomColor} /></div>
-          {ALL_COLORS.map(color => {
-            const player = state.players[color], direction = directions[(color - bottomColor + 4) % 4];
-            const current = !state.result && color === state.turn;
-            const status = state.result ? "Finished" : player.kingStatus === "walking" ? "Walking King" : player.status !== "active" ? "Dead army" : checkedColors.has(color) ? "Check" : current ? "To move" : "Ready";
-            return <section key={color} className={`player-panel player-${direction}${current ? " current-player" : ""}`}
-              style={{ "--seat-color": PLAYER_COLOR_HEX[color] } as CSSProperties}
-              data-testid={`player-${color}`} data-direction={direction} aria-label={`${PLAYER_COLOR_NAME[color]}, ${direction} player`}>
-              <strong className="player-name">{PLAYER_COLOR_NAME[color]} <span aria-hidden="true">{current ? "◆" : "◇"}</span></strong>
-              <span className="player-kind">{player.isCPU ? `CPU L${player.cpuDifficulty ?? 3}` : color === soloHuman ? "You" : "Human"}</span>
-              <strong className="player-points">{points(player.score)} <small>pts</small><CapturedPieces player={color} groups={captures[color]} /></strong>
-              <span className="player-state">{status}</span>
-            </section>;
-          })}
+          <PlayerPanels state={state} bottomColor={bottomColor} checkedColors={checkedColors} ownSeat={soloHuman} />
         </div>
         {!zen && <div className="board-tools">
           <label><input type="checkbox" checked={rotateToMover} onChange={event => setRotateToMover(event.target.checked)} /> Rotate board to current player</label>
@@ -165,22 +150,13 @@ export function GameScreen({ seats, onRestart, resumed }: { seats: SeatSetups; o
             <button type="button" onClick={changeSettings}>Start another game</button>
           </div>
         </section>}
-        {state.result && <section className="result-card" data-testid="game-result" aria-labelledby="result-heading">
-          <p className="eyebrow">Final result</p>
-          <h2 id="result-heading" ref={resultHeading} tabIndex={-1}>{state.result.reason === "abort" ? "Game aborted" : "Game over"}
-            {state.result.reason === "repetition" ? " — draw by threefold repetition" : state.result.reason === "insufficient-material" ? " — draw by insufficient material" : state.result.reason === "fifty-move" ? " — draw by 50-move rule" : ""}</h2>
-          {state.result.abort && <p>{PLAYER_COLOR_NAME[state.result.abort.actor]} {state.result.abort.classification === "early-resign" ? "resigned" : "timed out"} before every seat completed three moves. No placements are awarded.</p>}
-          {state.result.claim && <p>{PLAYER_COLOR_NAME[state.result.claim.actor]} claimed the win. {PLAYER_COLOR_NAME[state.result.claim.trailer]} received 20 points; play ends immediately.</p>}
-          <ol className="placements">{state.result.placements.map(p => <li key={p.color} style={{ "--seat-color": PLAYER_COLOR_HEX[p.color] } as CSSProperties} data-testid={p.place === 1 && state.result!.winner !== null ? "winner-name" : undefined}>
-            <strong>{PLAYER_COLOR_NAME[p.color]} — {points(p.score)} pts · place {p.place}{p.meanRank !== p.place ? " (shared)" : ""}</strong>
-          </li>)}</ol>
-          {state.result.reason !== "abort" && <p>Final points determine every placement, including eliminated players.</p>}
+        {state.result && <GameResultPanel state={state} headingRef={resultHeading}>
           <p>Play again uses these seats and difficulty levels and replaces the saved game. {zen ? "Leave zen mode to export a replay or review the move history." : "Export a replay from More game tools to keep this result."}</p>
           <div className="result-actions">
             <button className="primary-button" type="button" onClick={playAgain}><Icon name="play" />Play again</button>
             <button type="button" onClick={changeSettings}>Change settings</button>
           </div>
-        </section>}
+        </GameResultPanel>}
       </section>
       {!zen && <aside className="game-sidebar" aria-label="Game controls and history">
         <section className="card controls"><h2>Your game</h2>

@@ -57,8 +57,12 @@ export function SeatSetupScreen({ seats, onSeatsChange, customizeOpen, hasSavedG
       </select></label>}
     </section>)}</div>
     <button className="primary-button" type="button" onClick={() => onStart(seats)}><Icon name="play" />Start game</button>
-    <p className="setup-note">Levels 1–10 give the CPU more thinking time, from 50 ms to 10 seconds per turn. The CPU may move sooner. These are search budgets, not ratings. All games are anonymous and local, with no running clocks.</p>
+    <p className="setup-note">Levels 1–10 give the CPU more thinking time, from 50 ms to 10 seconds per turn. The CPU may move sooner. These are search budgets, not ratings. Shared-device games are anonymous and untimed.</p>
     </div></details>
+    {__FRIEND_ROOMS__ && <section className="resume-card" aria-label="Friend rooms">
+      <a className="friend-entry" href={import.meta.env.BASE_URL + "friends/"}>Play with friends</a>
+      <p>Invite friends on other devices. Open seats play as computers.</p>
+    </section>}
     <nav className="setup-learn-links" aria-label="Learn and about li4chess">
       <a href={`${import.meta.env.BASE_URL}learn/how-to-play-four-player-chess/`}>How to play</a>
       <a href={`${import.meta.env.BASE_URL}learn/four-player-chess-strategy/`}>Beginner strategy</a>

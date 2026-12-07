@@ -39,7 +39,7 @@
           <h1 id="page-title">Privacy on li4chess</h1>
           <p class="lead">The game runs on your device. The public website also uses analytics
             to understand visits and how the interface is used.</p>
-          <p class="reading-note">Last reviewed November 8, 2026. This explanation covers the public local/CPU site at li4chess.org.</p>
+          <p class="reading-note">Last reviewed December 6, 2026. This explanation covers local games, CPU play and private friend rooms.</p>
           <div class="info-callout">
             <p><strong>At a glance:</strong> no li4chess account is needed. Game saves stay in this browser.
               Google Analytics 4 and Microsoft Clarity are configured through Cloudflare Zaraz;
@@ -57,6 +57,16 @@
             it becomes public with that report.</p>
           <p>Browser-local storage is separate from analytics. Information displayed on the page and your
             interactions with the board or controls may be visible to the analytics services described below.</p>
+
+          <h2 id="friend-rooms">Private friend rooms</h2>
+          <p>Hosting or joining a private game contacts PeerJS Cloud for signaling.
+            The participating browsers exchange connection details and share moves over WebRTC.
+            A peer or connection service can see your network address. Some networks require a relay.</p>
+          <p>Share the invitation with the people you want to play with. The host tab keeps the room
+            history and clocks. A private credential saved in a guest’s browser lets that player rejoin
+            their color. Clearing site data removes that credential. An exported replay contains the
+            game history and result. Room credentials are kept in browser storage. The dedicated
+            room page uses a content security policy to block analytics scripts and requests.</p>
 
           <h2 id="analytics">Google Analytics 4 and Microsoft Clarity</h2>
           <p>These services are configured at the Cloudflare edge using <strong>Zaraz</strong>.

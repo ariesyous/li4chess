@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-workers/
+dist-friends/
 .turbo/
 *.tsbuildinfo
 .DS_Store

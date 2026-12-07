@@ -1,4 +1,5 @@
 import { openCustomize, openGameTools } from "../../web/e2e/helpers.js";
+import { HYBRID_POLICIES } from "../../web/src/game/hybridPolicy.js";
 import { expect, test, type Page } from "@playwright/test";
 import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -47,7 +48,7 @@ test("HTTP contract rejects unknown APIs, upgrades, methods and internal paths w
   }
   for (const path of ["/api", "/api/", "/api/missing", "/api/rooms/game/init", "/api/rooms/game/fault",
     "/api/rooms/game/forget", "/api%2Fmissing", "/%61pi/missing", "/src/main.tsx", "/src", "/node_modules", "/.generated/build.json",
-    "/.git/config", "/assets/missing", "/assets/missing.js", "/missing.css", "/missing.png", "/favicon.ico", "/bad%252fpath"]) {
+    "/.git/config", "/assets/missing", "/assets/missing.js", "/missing.css", "/missing.png", "/missing.ico", "/bad%252fpath"]) {
     const response = await request.get(path, { headers: { Accept: "text/html", "Sec-Fetch-Mode": "navigate" } });
     expect(response.status(), path).toBe(404); expect(response.headers()["content-type"]).toContain("application/json");
     expect(await response.json()).toEqual({ error: "not_found" });
@@ -127,10 +128,11 @@ test("bundled CPU Worker makes real turns; refresh, save and replay import retai
     const started = messages[index], result = messages[index + 1];
     expect(result).toMatchObject({ version: 1, requestId: started.requestId, gameId: started.gameId,
       stateId: started.stateId, seat: index / 2 + 1 });
-    expect(result.diagnostics!.fallback).toBe(false);
-    expect(result.diagnostics!.completedDepth).toBe(1);
+    expect(result.diagnostics).toMatchObject({ engine: "tetrarch", fallback: false });
+    expect(result.diagnostics!.completedDepth).toBeGreaterThan(0);
+    expect(result.diagnostics!.completedDepth).toBeLessThanOrEqual(HYBRID_POLICIES[1].maxDepth);
     expect(result.diagnostics!.nodes).toBeGreaterThan(0);
-    expect(result.diagnostics!.nodes).toBeLessThanOrEqual(128);
+    expect(result.diagnostics!.nodes).toBeLessThanOrEqual(HYBRID_POLICIES[1].nodeBudget);
     expect(result.diagnostics!.elapsedMs).toBeGreaterThanOrEqual(0);
     expect(["depth", "nodes", "time"]).toContain(result.diagnostics!.stopped);
   }

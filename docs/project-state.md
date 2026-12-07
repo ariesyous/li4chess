@@ -8,6 +8,40 @@ superseded handoffs.
 
 ## Current focus
 
+**Private friend rooms (2026-12-06, approved for public deployment).** The maintainer approved private
+PeerJS invites, 2–4 humans with host-run CPUs, an untimed default, and 3+2, 5+5
+and 10+5 clocks. Untimed games hold an absent active player's seat. Timed games
+use the established 60-second disconnect bank. Host downtime freezes balances,
+and the original host tab can recover a room. See [Friend rooms](friend-rooms.md)
+for the player flow, protocol, test commands and connectivity checks.
+
+At the maintainer's request the standard Pages build includes the room entry.
+The production HTML delivers its analytics restrictions before loading the game.
+A physical phone on cellular against residential Wi-Fi remains a follow-up playtest.
+
+Local validation on 2026-12-06 used `ea71cba` plus the preview changes on Windows,
+Node 24.18.0, pnpm 10.33.0 and Chromium 141. Lint, unit tests and builds passed.
+Chromium passed all 156 development and 69 production Pages checks, and all six
+friend-room checks at both `/` and `/li4chess/`. A guest's unfinished four-ply
+export also reopened in the regular game's replay importer. The extended D1,
+GameRoom and Worker workflow commands passed locally, including the four-browser
+recovery, replay and rematch campaigns. Worker validation now checks local asset
+paths, the shipped favicon and the active level-one hybrid CPU limits. The Windows
+rematch campaign passed using a short evidence path after workerd returned HTTP
+500 during guest creation on a longer path.
+
+Four browser sessions on one computer played through PeerJS Cloud and exported
+matching replay hashes. All three guest connections were direct. A separate
+relay-only run timed out during the first guest's join. The initial preview
+kept the room entry outside the regular Pages artifact.
+
+The release candidate's root-path build passed all six friend-room tests,
+including three direct peer connections via PeerJS Cloud. Chromium rejected
+both an inline analytics loader and a same-origin Zaraz script inserted into
+the room's initial HTML. The release keyboard check caught a change to the
+setup tab order. **Customize game** keeps its original position and the next
+Tab reaches **Play with friends** when Customize is collapsed.
+
 **Phone first move (2026-12-06, released).** All seven mobile recordings in the
 maintainer's sample ended within 38 seconds, including a shared-device game
 abandoned before a move. The phone layout now puts the move hint before the
