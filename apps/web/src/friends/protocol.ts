@@ -1,5 +1,5 @@
 import { isSquareOnBoard, type PlayerColor } from "@li4chess/engine";
-import type { ReplayEventV2 } from "@li4chess/protocol";
+import { equalCanonical, type ReplayEventV2 } from "@li4chess/protocol";
 
 export const VERSION = "li4chess-p2p-v1";
 export const MAX_COMMANDS = 2048;
@@ -17,10 +17,11 @@ export interface Status {
   seats: Seat[]; clock: Preset; lobbyRevision: number; start: Start | null;
   revision: number; hash: string | null; remaining: number[] | null; banks: number[] | null; paused: boolean;
 }
+const STATUS_FIELDS = ["seats", "clock", "lobbyRevision", "start", "revision", "hash", "remaining", "banks", "paused"] as const satisfies readonly (keyof Status)[];
 export type Intention = { type: "move"; from: number; to: number } | { type: "resign" } | { type: "claimWin" };
 export interface Command { id: string; base: number; action: Intention }
 export type Message =
-  | { type: "pulse" | "away" | "replaced" }
+  | { type: "pulse" | "resync" | "away" | "replaced" }
   | { type: "hello"; nonce: string; build: string }
   | { type: "proof"; key: string; signature: string }
   | { type: "join"; token: string }
@@ -33,6 +34,7 @@ export type Message =
   | { type: "events"; index: number; id: string; events: ReplayEventV2[] }
   | { type: "receipt"; id: string; accepted: boolean }
   | { type: "error"; reason: string };
+export type ReceivedMessage = Message | { type: "update"; fields: Record<string, unknown> };
 
 const HASH = /^sha256:[a-f0-9]{64}$/;
 const ID = /^[0-9a-f-]{36}$/;
@@ -59,7 +61,7 @@ function validSeat(x: unknown): x is Seat {
     && typeof x.human === "boolean" && typeof x.connected === "boolean" && typeof x.ready === "boolean";
 }
 function validStatus(x: unknown): x is Status {
-  if (!object(x) || !keys(x, "seats", "clock", "lobbyRevision", "start", "revision", "hash", "remaining", "banks", "paused")
+  if (!object(x) || !keys(x, ...STATUS_FIELDS)
       || !four(x.seats, validSeat) || !preset(x.clock) || !integer(x.lobbyRevision, Number.MAX_SAFE_INTEGER)
       || !integer(x.revision, MAX_COMMANDS) || typeof x.paused !== "boolean") return false;
   if (x.start === null) return x.hash === null && x.revision === 0 && x.remaining === null && x.banks === null;
@@ -79,7 +81,7 @@ export function validCommand(x: unknown): x is Command {
 function validMessage(x: unknown): boolean {
   if (!object(x)) return false;
   switch (x.type) {
-    case "pulse": case "away": case "replaced": return keys(x, "type");
+    case "pulse": case "resync": case "away": case "replaced": return keys(x, "type");
     case "hello": return keys(x, "type", "nonce", "build") && secret(x.nonce) && hash(x.build);
     case "proof": return keys(x, "type", "key", "signature") && typeof x.key === "string" && /^[a-f0-9]{130}$/.test(x.key)
       && typeof x.signature === "string" && /^[a-f0-9]{128}$/.test(x.signature);
@@ -98,13 +100,38 @@ function validMessage(x: unknown): boolean {
 }
 // One complete command per pull. No unbounded state snapshots or replay-sized data-channel messages.
 const MAX_FRAME = 60_000;
-export function encode(message: Message): string {
-  const value = JSON.stringify({ version: VERSION, message });
+const PULSE = ".";
+const STATUS_DELTA = "~";
+function boundedFrame(value: string): string {
   if (new TextEncoder().encode(value).length > MAX_FRAME) throw Error("Room message is too large.");
   return value;
 }
-export function decode(raw: unknown): Message {
+export function encode(message: Message): string {
+  if (message.type === "pulse") return PULSE;
+  return boundedFrame(JSON.stringify({ version: VERSION, message }));
+}
+/** Each reliable, ordered member channel starts with its own full snapshot. */
+export function encodeStatus(previous: Status | undefined, current: Status): string | null {
+  if (!previous) return encode({ type: "status", value: current });
+  const changed = STATUS_FIELDS.filter(key => previous[key] !== current[key] && !equalCanonical(previous[key], current[key]));
+  if (!changed.length) return null;
+  const delta = Object.fromEntries(changed.map(key => [key, current[key]]));
+  return boundedFrame(STATUS_DELTA + JSON.stringify(delta));
+}
+export function applyStatusUpdate(previous: Status | undefined, fields: Record<string, unknown>): Status {
+  if (!previous) throw Error("Room update requires an initial status.");
+  const next = { ...previous, ...fields };
+  if (!validStatus(next)) throw Error("Invalid room status update.");
+  return next;
+}
+export function decode(raw: unknown): ReceivedMessage {
+  if (raw === PULSE) return { type: "pulse" };
   if (typeof raw !== "string" || raw.length > MAX_FRAME || new TextEncoder().encode(raw).length > MAX_FRAME) throw Error("Invalid room message.");
+  if (raw.startsWith(STATUS_DELTA)) {
+    const delta: unknown = JSON.parse(raw.slice(STATUS_DELTA.length));
+    if (!object(delta) || !Object.keys(delta).length) throw Error("Invalid room status update.");
+    return { type: "update", fields: delta };
+  }
   const data: unknown = JSON.parse(raw);
   if (!object(data) || !keys(data, "version", "message") || data.version !== VERSION || !validMessage(data.message)) {
     throw Error("Incompatible room message. Reload the game and retry.");

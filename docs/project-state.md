@@ -1,12 +1,36 @@
 # Project state
 
-Last updated: 2026-12-06.
+Last updated: 2026-12-07.
 
 Read with [ROADMAP.md](../ROADMAP.md), [AGENTS.md](../AGENTS.md) and the working
 tree. This file retains current decisions and evidence; Git history preserves
 superseded handoffs.
 
 ## Current focus
+
+**Friend-room relay usage (2026-12-07).** The host now sends a full room status
+on each new authenticated channel, followed by validated changed fields. Timed
+balances still come directly from the host. During idle untimed play, each
+direction uses a one-byte pulse and the existing silence deadline.
+
+Four isolated Chromium 141.0.7390.37 sessions on Windows forced both ends of
+all three host–guest connections through Metered TURN over TLS on port 443.
+Each sample covered two minutes and twelve individual opening moves. The
+untimed sample included 30 seconds without moves. These are decimal MB/min
+from the sum of selected WebRTC connection bytes sent and received across
+all four browsers, excluding setup.
+
+| Scenario | Live baseline `de56be1` | Preview with sparse updates on `c18c5d0` |
+| --- | ---: | ---: |
+| Untimed | 0.352 | 0.072 |
+| Untimed, idle interval only | 0.290 | 0.039 |
+| 10 min + 5 sec | 0.370 | 0.120 |
+
+The preview used 143,462 bytes during untimed play and 239,230 during timed
+play. Joining all four seats used another 27–35 KB. Metered counts relay
+ingress and egress, including overhead outside these browser counters. Its
+analytics showed 172 KB for a minute around the timed run.
+[TURN setup and transport](friend-rooms.md#free-turn-setup)
 
 **Friend-room board and relay fix (2026-12-06, released).** The room view had
 omitted solo play's display controls and inherited the board component's

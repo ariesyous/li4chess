@@ -4,7 +4,7 @@ import { readReplay, type EngineBuildIdentityV1 } from "@li4chess/protocol";
 import { FriendHost, HOST_KEY, SaveFailure } from "../src/friends/host.js";
 import { History } from "../src/friends/history.js";
 import { createIdentity, prove, randomToken, verifyHost } from "../src/friends/identity.js";
-import { decode, encode, type Command, type Preset, VERSION } from "../src/friends/protocol.js";
+import { applyStatusUpdate, decode, encode, encodeStatus, type Command, type Preset, type Status, VERSION } from "../src/friends/protocol.js";
 
 const build: EngineBuildIdentityV1 = { format: "li4chess-engine-build-v1", sourceRevision: "1".repeat(40),
   packageVersions: { "@li4chess/engine": "0.0.0", "@li4chess/protocol": "0.0.0" }, workingTree: { status: "clean" } };
@@ -38,6 +38,49 @@ it("validates wire version, limits and guest command shapes", () => {
     expect(() => decode(JSON.stringify({ version: VERSION, message: { type: "command", value: { id: crypto.randomUUID(), base: 0, action } } }))).toThrow();
   }
   expect(() => decode(" ".repeat(60001))).toThrow();
+});
+function receiveUpdate(frame: string, previous?: Status): Status {
+  const message = decode(frame);
+  if (message.type !== "update") throw Error("Expected a room status update");
+  return applyStatusUpdate(previous, message.fields);
+}
+it("sends one byte for liveness and starts every new link with a complete status", async () => {
+  const { host } = await playing();
+  const before = host.status();
+  expect(encode({ type: "pulse" })).toHaveLength(1);
+  expect(decode(encode({ type: "pulse" }))).toEqual({ type: "pulse" });
+  expect(decode(encodeStatus(undefined, before)!)).toEqual({ type: "status", value: before });
+  expect(encodeStatus(before, host.status())).toBeNull();
+  await host.command(0, move(host));
+  const after = host.status(), update = encodeStatus(before, after)!;
+  expect(update).not.toContain("seats");
+  expect(update).not.toContain("remaining");
+  expect(receiveUpdate(update, before)).toEqual(after);
+  expect(before.revision).toBe(0);
+  expect(() => receiveUpdate(update)).toThrow();
+  expect(decode(encodeStatus(undefined, after)!)).toEqual({ type: "status", value: after });
+  for (const invalid of ["~{}", "~null", "~[]", '~{"extra":1}', '~{"revision":-1}', '~{"remaining":[1]}']) {
+    expect(() => receiveUpdate(invalid, before)).toThrow();
+  }
+});
+it("transmits only changed balances for a running clock and a disconnected seat", async () => {
+  const { host } = await playing("rapid3");
+  const start = host.status();
+  await host.advance(1000);
+  const tick = host.status(), clockFrame = encodeStatus(start, tick)!;
+  expect(clockFrame).toBe('~{"remaining":[179000,180000,180000,180000]}');
+  expect(receiveUpdate(clockFrame, start)).toEqual(tick);
+  host.detach(1);
+  const detached = host.status();
+  expect(receiveUpdate(encodeStatus(tick, detached)!, tick)).toEqual(detached);
+  await host.advance(2000);
+  const next = host.status(), bankFrame = encodeStatus(detached, next)!;
+  expect(bankFrame).toContain('"banks":[60000,59000,60000,60000]');
+  expect(receiveUpdate(bankFrame, detached)).toEqual(next);
+  host.setUnavailable(true, 2000);
+  const paused = host.status();
+  await host.advance(5000);
+  expect(encodeStatus(paused, host.status())).toBeNull();
 });
 it("requires the current lobby settings and claims only vacant colors", async () => {
   const host = new FriendHost(await createIdentity(), build, storage(), 0);

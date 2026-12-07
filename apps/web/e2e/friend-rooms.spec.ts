@@ -40,7 +40,7 @@ class Signaling {
     this.sockets.clear();
   }
 }
-async function openRoom(browser: Browser, base: string, count: number, timed = false, network: "direct" | "cloud" | "local-relay" = "direct") {
+async function openRoom(browser: Browser, base: string, count: number, timed = false, network: "direct" | "cloud" | "local-relay" = "direct", observeTraffic = false) {
   const signal = new Signaling(), contexts: BrowserContext[] = [], pages: Page[] = [];
   const live = network === "cloud";
   let invite = "";
@@ -49,6 +49,7 @@ async function openRoom(browser: Browser, base: string, count: number, timed = f
       const mobile = i === 1 || i === 0 && count === 3;
       const context = await browser.newContext(mobile ? { viewport: { width: 390, height: 760 }, isMobile: true, hasTouch: true } : {});
       contexts.push(context);
+      if (observeTraffic) await installTrafficProbe(context);
       if (!live) await signal.install(context, network === "local-relay");
       await context.addInitScript(({ useConfiguredIce, relayOnly }) => {
         const pcs: RTCPeerConnection[] = [];
@@ -111,6 +112,58 @@ async function exportedHash(page: Page) {
   const { replay } = await readReplay(JSON.parse(await readFile((await artifact.path())!, "utf8")));
   return replay.finalStateHash;
 }
+interface TrafficProbe { blocked: boolean; blockOnEvents: boolean; sent: { bytes: number; at: number }[] }
+declare global { interface Window { trafficProbe: TrafficProbe } }
+async function installTrafficProbe(context: BrowserContext) {
+  await context.addInitScript(() => {
+    const probe: TrafficProbe = { blocked: false, blockOnEvents: false, sent: [] };
+    window.trafficProbe = probe;
+    const send = RTCDataChannel.prototype.send;
+    RTCDataChannel.prototype.send = function (this: RTCDataChannel, data: unknown) {
+      if (typeof data === "string") {
+        probe.sent.push({ bytes: new TextEncoder().encode(data).length, at: performance.now() });
+        if (probe.blockOnEvents && data.includes('"type":"events"')) probe.blocked = true;
+      }
+      if (!probe.blocked) Reflect.apply(send, this, [data]);
+    };
+  });
+}
+
+test("a quiet untimed room uses one-byte pulses and detects silence in either direction", async ({ browser, baseURL }) => {
+  const room = await openRoom(browser, baseURL!, 2, false, "direct", true);
+  const [host, blue] = room.pages;
+  try {
+    const probes = await Promise.all(room.pages.map(page => page.evaluateHandle(() => {
+      const probe = window.trafficProbe;
+      probe.sent.length = 0;
+      return probe;
+    })));
+    for (const probe of probes) {
+      await expect.poll(() => probe.evaluate(p => p.sent.length), { timeout: 12000 }).toBeGreaterThanOrEqual(3);
+      const frames = await probe.evaluate(p => p.sent);
+      expect(frames.every(f => f.bytes === 1)).toBe(true);
+      expect(frames[2].at - frames[0].at).toBeGreaterThan(3800);
+    }
+    // A channel can stay open while traffic stops. Resume before the guest's
+    // hard timeout. A pulse must trigger a fresh status and the missed event.
+    await probes[0].evaluate(p => { p.blocked = true; });
+    await expect(blue.getByText("Waiting for the host to reconnect…", { exact: true })).toBeVisible({ timeout: 9000 });
+    await makeARedPawnMove(host);
+    await probes[0].evaluate(p => { p.blocked = false; });
+    await expect(blue.getByTestId("friend-turn")).toContainText("Your turn", { timeout: 7000 });
+    await expect(blue.getByTestId("friend-history").locator("li")).toHaveCount(1);
+    // Lose the reply to an outstanding replay pull while Blue's command is pending.
+    await probes[0].evaluate(p => { p.blockOnEvents = true; });
+    await move(blue, "Blue");
+    await expect(blue.getByText("Waiting for the host to reconnect…", { exact: true })).toBeVisible({ timeout: 9000 });
+    await probes[0].evaluate(p => { p.blockOnEvents = false; p.blocked = false; });
+    for (const page of room.pages) await expect(page.getByTestId("friend-history").locator("li")).toHaveCount(4);
+    expect(await exportedHash(blue)).toBe(await exportedHash(host));
+
+    await probes[1].evaluate(p => { p.blocked = true; });
+    await expect(host.getByTestId("friend-turn")).toContainText("Waiting for Blue", { timeout: 9000 });
+  } finally { await room.close(); }
+});
 
 test("two friends, CPUs, guest rejoin and same-tab host recovery", async ({ browser, baseURL }) => {
   const room = await openRoom(browser, baseURL!, 2);

@@ -67,10 +67,11 @@ configuration includes UDP, TCP and TLS routes. A quota or provider outage
 can prevent a relay-only join. Direct games can still connect.
 [PeerJS announcement](https://github.com/orgs/peers/discussions/1172)
 
-The li4chess workspace shows a free 500 MB monthly TURN allowance with no card
-or auto-reload. Metered's Open Relay guide uses the same credential endpoint
-and advertises 20 GB per month. The workspace and current TURN pricing both
-show 500 MB, so that is the operating limit for li4chess.
+The li4chess workspace uses **Free Trial · Global**, with 500 MB per month and
+a hard stop at the limit. The separate **Free · 20 GB** tier is for development
+and testing. Its smaller server pool excludes the TURN REST API used by the
+live game. Metered counts both incoming and outgoing relay traffic.
+[Workspace plan comparison](https://dashboard.metered.ca/v2/plans) ·
 [Open Relay guide](https://www.metered.ca/tools/openrelay/) ·
 [Metered pricing](https://www.metered.ca/stun-turn)
 
@@ -101,6 +102,17 @@ hash of a browser-generated host public key. The host signs a fresh challenge
 before a guest sends its private seat credential over the data channel. The host
 binds each command to that connection's color. The invite appears in the URL
 fragment and is removed upon entry.
+
+Each newly authenticated or reconnected channel receives the full room status.
+The host then sends only the fields that change. A move advertises the new
+revision and hash so guests can fetch and verify its events. Timed rooms also
+send changed clock balances, including a disconnected player's time allowance.
+During an untimed thinking break, each direction sends a one-byte pulse on
+the next one-second tick after two seconds without outgoing data. Normal game
+messages count as signs of life. The five-second silence check still detects
+a missing player. If traffic resumes on a stalled channel, the guest requests
+a fresh status, catches up from its last verified move and retries any pending
+command with its original ID. WebRTC and TURN add their own transport traffic.
 
 The host processes one command at a time and saves its ID, action, resulting
 hash and clocks before acknowledging it. Reconnects can repeat the original
