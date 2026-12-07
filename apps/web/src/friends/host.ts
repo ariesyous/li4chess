@@ -7,7 +7,6 @@ import { four, integer, MAX_COMMANDS, preset, PRESETS, validStart, type Command,
 
 export const HOST_KEY = "li4chess.friend-host.v1";
 const TIMER_KEY = HOST_KEY + ".clock";
-export const HEARTBEAT_MS = 1000;
 export const SLEEP_GAP_MS = 5000;
 type Store = Pick<Storage, "getItem" | "setItem">;
 export class SaveFailure extends Error {}
