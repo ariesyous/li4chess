@@ -45,11 +45,12 @@ standalone outcome; no automatic progression to hosted play is planned.
 
 ## Current baseline
 
-**Private peer-to-peer rooms (2026-12-06).** The maintainer approved public Pages
-deployment of invite-only games with two to four humans, host-run CPUs, and timed
-or untimed play. The browser host owns play and recovery. Residential-to-cellular
-connectivity remains a follow-up playtest. See [Friend rooms](docs/friend-rooms.md).
+**Private peer-to-peer rooms (2026-12-06, released).** Two to four friends can
+play on li4chess.org with host-run CPUs and a choice of timed or untimed play.
+The live checks passed over direct connections. The forced relay-only join
+timed out. A physical Wi-Fi-to-cellular game remains a follow-up playtest.
 The deferred Worker/D1 service has its own deployment decision.
+[Friend rooms](docs/friend-rooms.md)
 
 The 2026-11-10 desktop sizing and captured-piece follow-up shipped through
 [PR #39](https://github.com/ariesyous/li4chess/pull/39) at release `33f3762` after

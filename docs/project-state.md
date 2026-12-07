@@ -8,16 +8,40 @@ superseded handoffs.
 
 ## Current focus
 
-**Private friend rooms (2026-12-06, approved for public deployment).** The maintainer approved private
-PeerJS invites, 2–4 humans with host-run CPUs, an untimed default, and 3+2, 5+5
-and 10+5 clocks. Untimed games hold an absent active player's seat. Timed games
-use the established 60-second disconnect bank. Host downtime freezes balances,
-and the original host tab can recover a room. See [Friend rooms](friend-rooms.md)
-for the player flow, protocol, test commands and connectivity checks.
+**Private friend rooms (2026-12-06, released).** Two to four people can play
+with host-run CPUs. Untimed is the default and holds an absent active seat.
+Timed games offer 3+2, 5+5 and 10+5 with a 60-second guest disconnect bank.
+Host downtime freezes balances. The original host tab can recover the room.
+[Play with friends](https://li4chess.org/friends/) · [Friend room guide](friend-rooms.md)
 
-At the maintainer's request the standard Pages build includes the room entry.
-The production HTML delivers its analytics restrictions before loading the game.
-A physical phone on cellular against residential Wi-Fi remains a follow-up playtest.
+GitHub Pages published `8759f050700bd5c0789f7c44ab713433b67074be`.
+The public room's exported replay identifies that exact revision.
+[PR #42](https://github.com/ariesyous/li4chess/pull/42) ·
+[PR CI](https://github.com/ariesyous/li4chess/actions/runs/47742485480) ·
+[Pages deployment](https://github.com/ariesyous/li4chess/actions/runs/47743578949)
+
+The deployed revision passed lint, unit tests, build, 156 browser tests and
+69 production-preview tests. Five deterministic room tests passed at each
+Pages base path. The optional public-signaling check ran separately.
+[Main CI](https://github.com/ariesyous/li4chess/actions/runs/47743578984)
+
+The extended D1, Worker and GameRoom suite passed on `f6cce8b`, whose
+tree matches the deployed revision. This included complete games,
+four-browser recovery, replay export and authenticated rematches.
+[Multiplayer integration](https://github.com/ariesyous/li4chess/actions/runs/47742500155)
+
+On the public site, four independent Chromium 141 sessions played an untimed
+game, refreshed the host, reopened a guest's invite and exported matching
+verified replays. A timed 3+2 game with two humans and two CPUs also produced
+matching replays. A phone-sized local game accepted a human move and played
+three CPU replies. All four guest connections across the two rooms were direct
+from one machine. A forced relay-only join timed out. A physical phone on
+cellular against residential Wi-Fi remains a follow-up playtest.
+
+Cloudflare inserted an empty Zaraz queue. The browser blocked its loader and
+the analytics beacon. Across eight room document loads there were zero completed
+analytics requests. A separate synthetic invite was absent from the queue,
+browser storage and subsequent analytics traffic after returning home.
 
 Local validation on 2026-12-06 used `ea71cba` plus the preview changes on Windows,
 Node 24.18.0, pnpm 10.33.0 and Chromium 141. Lint, unit tests and builds passed.
@@ -30,17 +54,9 @@ paths, the shipped favicon and the active level-one hybrid CPU limits. The Windo
 rematch campaign passed using a short evidence path after workerd returned HTTP
 500 during guest creation on a longer path.
 
-Four browser sessions on one computer played through PeerJS Cloud and exported
-matching replay hashes. All three guest connections were direct. A separate
-relay-only run timed out during the first guest's join. The initial preview
-kept the room entry outside the regular Pages artifact.
-
-The release candidate's root-path build passed all six friend-room tests,
-including three direct peer connections via PeerJS Cloud. Chromium rejected
-both an inline analytics loader and a same-origin Zaraz script inserted into
-the room's initial HTML. The release keyboard check caught a change to the
-setup tab order. **Customize game** keeps its original position and the next
-Tab reaches **Play with friends** when Customize is collapsed.
+The release keyboard check caught a change to the setup tab order before
+publication. **Customize game** keeps its original position and the next Tab
+reaches **Play with friends** when Customize is collapsed.
 
 **Phone first move (2026-12-06, released).** All seven mobile recordings in the
 maintainer's sample ended within 38 seconds, including a shared-device game

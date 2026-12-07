@@ -69,7 +69,9 @@ existing replay-v2 format. Timers and seat credentials stay outside that format.
 
 ## Connectivity and privacy checks
 
-The dated connectivity results are in [Project state](project-state.md#current-focus).
+Direct connections worked on the public site in the release playtest. A forced
+relay-only join timed out. Players on networks that require a relay may be unable
+to join. [Release verification](project-state.md#current-focus)
 
 - Play a complete game with the same HTTPS build on separate home Wi-Fi and
   cellular networks, including a phone host. Exercise background/sleep, host
@@ -79,8 +81,9 @@ The dated connectivity results are in [Project state](project-state.md#current-f
 - On the custom domain, verify live network traffic during room creation, joining
   and recovery. The room's HTML restricts scripts, workers and game data to the
   site's asset directory and allows connections to the signaling broker. The
-  browser tests exercise inline and external analytics loaders. A Cloudflare
-  configuration rule can additionally suppress Zaraz injection on this path.
+  browser tests exercise inline and external analytics loaders. On the public
+  site, Cloudflare injected a Zaraz queue but its library and beacon were
+  blocked. A Cloudflare configuration rule can additionally suppress injection.
   [Cloudflare selective loading](https://developers.cloudflare.com/zaraz/advanced/load-selectively/)
 - A failed connection can be retried or tried from another network. Track
   direct and relay-dependent failures separately when evaluating relay coverage.
