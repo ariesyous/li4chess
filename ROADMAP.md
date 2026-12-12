@@ -45,10 +45,10 @@ standalone outcome; no automatic progression to hosted play is planned.
 
 ## Current baseline
 
-**Piece dragging (2026-12-12, local changes).** Players can drag a piece to
+**Piece dragging (2026-12-12, released).** Players can drag a piece to
 a legal square or select the piece and destination separately. Both gestures
 work alongside keyboard controls in local games and friend rooms.
-[Validation](docs/project-state.md#current-focus)
+[PR #46](https://github.com/ariesyous/li4chess/pull/46) · [Release verification](docs/project-state.md#current-focus)
 
 **Private peer-to-peer rooms (2026-12-06, released).** Two to four friends can
 play on li4chess.org with host-run CPUs and a choice of timed or untimed play.
