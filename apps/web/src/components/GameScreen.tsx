@@ -81,11 +81,11 @@ export function GameScreen({ seats, onRestart, resumed }: { seats: SeatSetups; o
           <span className="sr-only" data-testid="action-announcement">{actionAnnouncement}</span>
         </div>
         <p className={zen ? "sr-only" : "board-help"} role="status">{selectedSquare === null
-          ? "Select a piece, then a marked square. Keyboard: arrows, Enter / Space; Escape clears."
-          : `${squareLabel(selectedSquare)} selected · ${legalTargets.size} legal destinations. Choose a marked square; Escape clears.`}</p>
+          ? "Select a piece, then a marked square. Or drag it there. Arrows navigate. Enter or Space selects."
+          : `${squareLabel(selectedSquare)} selected · ${legalTargets.size} legal destinations. Choose a marked square. Escape clears.`}</p>
         <div className="arena">
           <div className="board-slot" ref={sizing.boardRef}><Board board={state.board} onSquareClick={selectSquare} onClearSelection={clearSelection}
-            showOwnerLetters={showOwnerLetters}
+            showOwnerLetters={showOwnerLetters} movableSquares={game.movableSquares}
             selectedSquare={selectedSquare} legalTargets={legalTargets} checkedColors={checkedColors} deadSquares={deadSquares}
             lastMove={lastMove ? { from: lastMove.from, to: lastMove.to } : null} bottomColor={bottomColor} /></div>
           <PlayerPanels state={state} bottomColor={bottomColor} checkedColors={checkedColors} ownSeat={soloHuman} />

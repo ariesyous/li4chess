@@ -159,15 +159,11 @@ export function useLocalGame(seats: SeatSetups, resumed?: ResumedGame) {
     return cancel;
   }, [state, currentSeat, play, commit, replayBusy, legal]);
 
+  const canMove = !replayBusy && !currentSeat.isCPU && !state.result && state.players[state.turn].kingStatus !== "walking";
+  const movableSquares = useMemo(() => canMove ? new Set(legal.map(m => m.from)) : undefined, [canMove, legal]);
   const selectSquare = useCallback(
     (square: number) => {
-      if (busy.current || replayBusy || currentSeat.isCPU || state.result !== null || state.players[state.turn].kingStatus === "walking") return;
-
-      if (selectedSquare === null) {
-        const hasMoveFrom = legal.some((m) => m.from === square);
-        if (hasMoveFrom) setSelectedSquare(square);
-        return;
-      }
+      if (busy.current || !movableSquares) return;
 
       if (selectedSquare === square) {
         setSelectedSquare(null);
@@ -182,10 +178,9 @@ export function useLocalGame(seats: SeatSetups, resumed?: ResumedGame) {
         return;
       }
 
-      const hasMoveFrom = legal.some((m) => m.from === square);
-      setSelectedSquare(hasMoveFrom ? square : null);
+      setSelectedSquare(movableSquares.has(square) ? square : null);
     },
-    [legal, play, selectedSquare, currentSeat, state, replayBusy]
+    [legal, play, selectedSquare, movableSquares]
   );
 
   const legalTargets = useMemo(() => {
@@ -248,5 +243,5 @@ export function useLocalGame(seats: SeatSetups, resumed?: ResumedGame) {
   },[save]);
 
   const clearSelection = useCallback(() => setSelectedSquare(null), []);
-  return { state, selectedSquare, legalTargets, selectSquare, clearSelection, reset, resign, timeout,claim,exportReplay,importReplay,replayBusy,replayMessage,cpuStatus,cpuDiagnostics,cpuNotice,save,saveMessage,saveFailed };
+  return { state, selectedSquare, movableSquares, legalTargets, selectSquare, clearSelection, reset, resign, timeout,claim,exportReplay,importReplay,replayBusy,replayMessage,cpuStatus,cpuDiagnostics,cpuNotice,save,saveMessage,saveFailed };
 }
