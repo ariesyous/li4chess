@@ -67,7 +67,8 @@ function ConnectedGame({room,session,previousRoom,onEnter,onLeave}:{room:string;
   const snapshot=view.snapshot,state=snapshot?engineState(snapshot.state):null,seat=view.control?.seat as PlayerColor|undefined;
   const moves=state&&view.phase==="connected"&&view.control?.controller&&!view.pending&&!view.takeover&&state.turn===seat?[...legalMoves(state)]:[];
   const targets=new Set(moves.filter(m=>m.from===selected).map(m=>m.to));
-  const select=(square:number)=>{if(selected!==null&&targets.has(square)){void client.command({type:"move",from:selected,to:square});setSelected(null);}else setSelected(moves.some(m=>m.from===square)?square:null);};
+  const movableSquares=new Set(moves.map(m=>m.from));
+  const select=(square:number)=>{if(selected!==null&&targets.has(square)){void client.command({type:"move",from:selected,to:square});setSelected(null);}else setSelected(movableSquares.has(square)?square:null);};
   const leave=async()=>{
     if(departure.current)return;departure.current=true;setTransitioning(true);
     try{
@@ -117,7 +118,7 @@ function ConnectedGame({room,session,previousRoom,onEnter,onLeave}:{room:string;
           <p>Clock {seconds(remaining)}s · Disconnect bank {seconds(bank)}s · {t.connected[color]?"Present":"Disconnected"}</p></section>;})}</div>
       <p>Server snapshot at {new Date(snapshot.serverTime).toLocaleTimeString()}. Countdown is a display estimate; the server decides admission and expiry.</p>
       {snapshot.timing.previousResume&&<p>Timing resumed: {snapshot.timing.previousResume.reason}, revision {snapshot.timing.previousResume.revision}</p>}
-      <div className="online-board"><Board board={state.board} onSquareClick={select} onClearSelection={()=>setSelected(null)} selectedSquare={selected} legalTargets={targets} bottomColor={seat??0}/></div>
+      <div className="online-board"><Board board={state.board} onSquareClick={select} onClearSelection={()=>setSelected(null)} selectedSquare={selected} legalTargets={targets} movableSquares={movableSquares} bottomColor={seat??0}/></div>
       <div className="board-tools"><button disabled={!view.control?.controller||view.phase!=="connected"||!!view.pending||!!view.takeover||seat===undefined||state.players[seat].status!=="active"} onClick={()=>{if(window.confirm("Resign your seat? During the opening this aborts the game."))void client.command({type:"resign"});}}>Resign my seat</button>
         {seat!==undefined&&canClaimWin(state,seat)&&<button disabled={!view.control?.controller||view.phase!=="connected"||!!view.pending||!!view.takeover} onClick={()=>{if(window.confirm("Claim Win now and end this game?"))void client.command({type:"claimWin"});}}>Claim Win</button>}</div>
       {state.result&&<section data-testid="online-result"><h2>Authoritative result: {state.result.reason}</h2>{state.result.placements.map(p=><p key={p.color}>{PLAYER_COLOR_NAME[p.color]} — place {p.place}, {p.score} points</p>)}

@@ -34,6 +34,7 @@ function RoomBoard({ session }: { session: FriendSession }) {
   const usable = session.synchronized && !session.fault && !s?.paused && !session.pending && !state.result;
   const canMove = usable && state.turn === seat && state.players[seat].status === "active";
   const legal = useMemo(() => state.turn === seat && !state.result ? legalMoves(state, seat) : [], [state, seat]);
+  const movableSquares = canMove ? new Set(legal.map(m => m.from)) : undefined;
   const targets = new Set(canMove ? legal.filter(m => m.from === selected).map(m => m.to) : []);
   const checked = new Set(ALL_COLORS.filter(c => hasLiveKing(state, c) && isPlayerInCheck(state, c)));
   const dead = new Set(state.board.flatMap((p, i) => p && !isLivePiece(state, p) ? [i] : []));
@@ -41,7 +42,7 @@ function RoomBoard({ session }: { session: FriendSession }) {
     if (!canMove) return;
     if (selected !== null && targets.has(square)) {
       session.act({ type: "move", from: selected, to: square }); setSelection(null);
-    } else setSelection(selected !== square && legal.some(m => m.from === square) ? { hash: h.hash, square } : null);
+    } else setSelection(selected !== square && movableSquares?.has(square) ? { hash: h.hash, square } : null);
   };
   const download = async () => {
     try {
@@ -67,12 +68,12 @@ function RoomBoard({ session }: { session: FriendSession }) {
             <span>Turn {state.turnNumber} — <strong>{statusText}</strong>{!state.result && checked.has(state.turn) && " · Check"}</span>
           </div>
           <p className={zen ? "sr-only" : "board-help"} role="status">{selected === null || !canMove
-            ? "You play " + name(seat) + ". Select a piece, then a marked square."
+            ? "You play " + name(seat) + ". Select a piece, then a marked square. Or drag it there."
             : squareLabel(selected) + " selected · " + targets.size + " legal destinations. Choose a marked square."}</p>
           <div className="arena">
             <div className="board-slot" ref={sizing.boardRef}><Board board={state.board} selectedSquare={canMove ? selected : null}
               onSquareClick={click} onClearSelection={() => setSelection(null)} bottomColor={bottomColor} legalTargets={targets}
-              showOwnerLetters={display.showOwnerLetters}
+              showOwnerLetters={display.showOwnerLetters} movableSquares={movableSquares}
               checkedColors={checked} deadSquares={dead} lastMove={state.moveHistory.at(-1) ?? null} /></div>
             <PlayerPanels state={state} bottomColor={bottomColor} checkedColors={checked} ownSeat={seat} clocks={s?.remaining?.map(clockText)} />
           </div>

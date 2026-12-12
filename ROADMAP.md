@@ -1,6 +1,6 @@
 # li4chess roadmap
 
-Last reviewed: 2026-12-06. This is a capability roadmap, not a dated delivery
+Last reviewed: 2026-12-12. This is a capability roadmap, not a dated delivery
 promise. Milestone order and implementation choices are the working plan; the
 product decisions below were confirmed by the maintainer.
 
@@ -44,6 +44,11 @@ Teams/2v2 and other variants remain ideas. The local/CPU Pages release is a
 standalone outcome; no automatic progression to hosted play is planned.
 
 ## Current baseline
+
+**Piece dragging (2026-12-12, local changes).** Players can drag a piece to
+a legal square or select the piece and destination separately. Both gestures
+work alongside keyboard controls in local games and friend rooms.
+[Validation](docs/project-state.md#current-focus)
 
 **Private peer-to-peer rooms (2026-12-06, released).** Two to four friends can
 play on li4chess.org with host-run CPUs and a choice of timed or untimed play.

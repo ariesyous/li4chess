@@ -321,6 +321,25 @@ test("friend rooms share solo display settings per browser and keep each player'
   } finally { await room.close(); }
 });
 
+test("host and guest can drag from their own perspective only on their turn", async ({ browser, baseURL }) => {
+  const room = await openRoom(browser, baseURL!, 2);
+  const [host, guest] = room.pages;
+  try {
+    const blue = guest.getByRole("button", { name: "b7 Blue Pawn", exact: true });
+    const destination = guest.getByRole("button", { name: /^d7 empty/ });
+    await blue.dragTo(destination);
+    await expect(guest.getByTestId("friend-history").locator("li")).toHaveCount(0);
+    await host.getByRole("button", { name: "g2 Red Pawn", exact: true }).dragTo(host.getByRole("button", { name: /^g4 empty/ }));
+    await expect(guest.getByTestId("friend-turn")).toContainText("Your turn");
+    await blue.dragTo(destination);
+    for (const page of room.pages) {
+      await expect(page.getByTestId("friend-history").locator("li")).toHaveCount(4);
+      await expect(page.getByRole("button", { name: /^d7 Blue Pawn/ })).toBeVisible();
+    }
+    expect(await exportedHash(guest)).toBe(await exportedHash(host));
+  } finally { await room.close(); }
+});
+
 test("a relay-only host and guest exchange moves and verify the replay", async ({ browser, baseURL }) => {
   test.skip(process.env.LI4CHESS_LOCAL_TURN !== "1", "Requires a loopback TURN server and the test credential endpoint");
   const room = await openRoom(browser, baseURL!, 2, false, "local-relay");

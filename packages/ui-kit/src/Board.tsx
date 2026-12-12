@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { Piece as PieceImage } from "./Piece.js";
 import { PLAYER_COLOR_HEX } from "./theme.js";
+import { usePieceDrag } from "./usePieceDrag.js";
 
 export interface BoardProps {
   /** Optional visual owner initials; accessible square names always retain ownership. */
@@ -11,6 +12,8 @@ export interface BoardProps {
   readonly onSquareClick?: (square: number) => void;
   readonly onClearSelection?: () => void;
   readonly selectedSquare?: number | null;
+  /** Only squares the current human player can move from may start a drag. */
+  readonly movableSquares?: ReadonlySet<number>;
   readonly legalTargets?: ReadonlySet<number>;
   readonly checkedColors?: ReadonlySet<PlayerColor>;
   /** Passive army owners supplied by the application; the board does not decide game status. */
@@ -28,19 +31,13 @@ function displayToAbsolute(displayFile: number, displayRank: number, bottomColor
 }
 const PIECE_NAMES = { P: "Pawn", N: "Knight", B: "Bishop", R: "Rook", Q: "Queen", K: "King" };
 
-export function Board({
-  showOwnerLetters = true,
-  board,
-  onSquareClick,
-  onClearSelection,
-  selectedSquare = null,
-  legalTargets,
-  checkedColors,
-  deadColors,
-  deadSquares,
-  lastMove,
-  bottomColor = PlayerColor.Red,
-}: BoardProps) {
+export function Board(props: BoardProps) {
+  const {
+    showOwnerLetters = true, board, onSquareClick, onClearSelection, selectedSquare = null,
+    movableSquares, legalTargets, checkedColors, deadColors, deadSquares, lastMove,
+    bottomColor = PlayerColor.Red,
+  } = props;
+  const drag = usePieceDrag(props);
   const [focused, setFocused] = useState(() => localSquare(bottomColor, 3, 1));
   const boardRef = useRef<HTMLDivElement>(null);
   const navigate = (event: KeyboardEvent<HTMLButtonElement>, square: number) => {
@@ -90,6 +87,7 @@ export function Board({
           key={square}
           type="button"
           data-square={square}
+          data-movable={onSquareClick && movableSquares?.has(square) ? "" : undefined}
           className="board-square"
           tabIndex={focused === square ? 0 : -1}
           aria-pressed={isSelected}
@@ -108,7 +106,7 @@ export function Board({
             alignItems: "center",
             justifyContent: "center",
             fontSize: "clamp(20px, 4.6vw, 36px)",
-            cursor: onSquareClick ? "pointer" : "default",
+            cursor: onSquareClick ? undefined : "default",
             backgroundColor: isSelected
               ? "#b7c66c"
               : isDark
@@ -145,6 +143,7 @@ export function Board({
   return (
     <div
       ref={boardRef}
+      {...drag}
       role="group"
       aria-label="Four-player chess board. Arrow keys navigate, Enter or Space selects, Escape clears."
       className="chess-board"

@@ -85,8 +85,9 @@ JavaScript. With `pnpm dev`, open `/li4chess/learn/how-to-play-four-player-chess
 
 ### Controls and saves
 
-Select a piece, then a highlighted destination. Phones show this hint above the
-board. With a keyboard, **Tab** enters the board, **arrow keys** navigate,
+Click or tap a piece and then a highlighted square, or drag the piece there
+and release. A drop anywhere else returns the piece to its original square.
+With a keyboard, **Tab** enters the board, **arrow keys** navigate,
 **Enter/Space** select or move, and **Escape** clears the selection.
 
 Each player's card shows the pieces **that player captured**, in their original
@@ -95,8 +96,8 @@ the full list; small boards show a compact total and let you tap the whole card.
 Captures also appear
 in Zen mode and are restored from saved games and imported replays.
 
-**Board display** sets the board size with a slider. Touchscreens use this
-explicit control, leaving swipes around the board free to scroll. With a mouse,
+**Board display** sets the board size with a slider. On a touchscreen, swipe
+from an empty square or a piece you cannot move to scroll the page. With a mouse,
 drag the bottom-right grip or double-click it to fit the window again. Focus the
 grip and use arrow keys to resize with a keyboard. The size is
 remembered in this browser and limited by the available width and height,

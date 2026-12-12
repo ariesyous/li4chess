@@ -40,9 +40,23 @@ html:has(.local-game) { scrollbar-gutter: stable; }
 .arena { position: relative; container-type: inline-size; display: grid; grid-template-columns: 3fr 8fr 3fr; grid-template-rows: auto 1fr auto; gap: 6px 0; }
 .board-slot { grid-column: 1 / -1; grid-row: 2; min-width: 0; }
 .chess-board { border-radius: 2px; overflow: hidden; }
-.chess-board .board-square { min-height: 0; border-radius: 0; font-weight: normal; touch-action: manipulation; }
+.chess-board .board-square { min-height: 0; border-radius: 0; font-weight: normal; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .chess-board .board-square:focus-visible { z-index: 2; outline-offset: -3px; }
 .chess-piece { width: 94%; height: 94%; display: block; pointer-events: none; }
+/* A swipe only moves a piece when it starts on a legal source. Keep pinch zoom available. */
+.board-square[data-movable] { cursor: grab; touch-action: pinch-zoom; }
+.board-square[data-dragging] { cursor: grabbing; }
+.board-square[data-dragging] .chess-piece {
+  position: fixed; z-index: 4; left: 0; top: 0; width: var(--piece-size); height: var(--piece-size);
+  transform: translate(var(--piece-x), var(--piece-y)) translate(-50%, -50%) scale(1.12);
+  filter: drop-shadow(0 3px 2px #29262166);
+}
+.board-square[data-dragging="touch"] .chess-piece {
+  transform: translate(var(--piece-x), var(--piece-y)) translate(-50%, -135%) scale(1.45);
+}
+.board-square[data-drop-target]::after {
+  content: ""; position: absolute; inset: 0; border: 3px solid #324c19; background: #b7c66c70; pointer-events: none;
+}
 .piece-owner { position: absolute; left: 1px; top: 1px; color: #302c27; background: #fff9eddf; border-radius: 1px; font: 700 clamp(7px, .65vw, 9px)/1 Arial, sans-serif; padding: 1px; pointer-events: none; }
 .player-panel { position: relative; border-left: 4px solid var(--seat-color); border-radius: 3px; background: #faf9f7; padding: 8px 10px; display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; font-size: 12px; align-content: center; box-shadow: 0 1px 2px #29262116; }
 .player-top { grid-column: 2; grid-row: 1; }

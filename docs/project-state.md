@@ -1,12 +1,33 @@
 # Project state
 
-Last updated: 2026-12-07.
+Last updated: 2026-12-12.
 
 Read with [ROADMAP.md](../ROADMAP.md), [AGENTS.md](../AGENTS.md) and the working
 tree. This file retains current decisions and evidence; Git history preserves
 superseded handoffs.
 
 ## Current focus
+
+**Piece dragging (2026-12-12, local changes based on `e010071`).** Players can
+drag a piece or select the source and destination separately on the same board.
+Only a piece with a legal move for the current human player starts a drag.
+Pressing a piece highlights its destinations. The piece follows the pointer
+after five pixels of movement. Invalid drops, Escape and interrupted drags
+leave the position unchanged. Touch gestures elsewhere still scroll the page.
+The game uses the existing move, save and replay paths.
+
+On Windows with Node 24.18.0 and pnpm 10.33.0, lint, unit tests and build
+passed. The web suite ran 81 tests and Turbo reused 715 unchanged unit results.
+Chromium passed 163 browser tests, 76 production-preview checks including the
+seven drag cases, and 10 local friend-room tests. The optional TURN and live
+signaling tests were skipped. Host and guest replay hashes matched after both
+players dragged pieces. At 320×500, selection kept the board in place and
+resume restored the game after a Red drag and three CPU turns.
+
+WebKit passed 22 targeted checks covering drag gestures, taps, board navigation
+and layout. A separate setup check failed because Tab skipped the Play with
+friends link on both this branch and unchanged `e010071`. Touch dragging was
+tested with Chromium emulation. No physical device test or deployment was performed.
 
 **Friend-room move delivery and clocks (2026-12-07, release `324e097`).** Connected guests receive
 each committed action, regenerate its replay events and check the resulting hash.

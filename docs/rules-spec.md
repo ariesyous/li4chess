@@ -51,6 +51,10 @@ move metadata is not trusted. Finished games reject requests. The local app uses
 this boundary; arena engine replies/replay moves also match generated legal moves.
 This is not network seat authorization or a complete network protocol.
 
+The board accepts the same source and destination through two selections or
+a drag and drop. A cancelled drag or a drop outside the legal destinations
+leaves the game state and move history unchanged.
+
 `Move.isCheck` reports **all** active opponents left in check after a move,
 including continuing checks. It does not mean newly delivered checks and must
 not be used directly as a future multi-check award ledger.
