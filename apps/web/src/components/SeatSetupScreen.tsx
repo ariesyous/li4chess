@@ -49,7 +49,8 @@ export function SeatSetupScreen({ seats, onSeatsChange, customizeOpen, hasSavedG
       <label><input type="checkbox" aria-label={`${PLAYER_COLOR_NAME[color]} CPU`} checked={seats[color].isCPU}
         aria-describedby={seats[color].isCPU ? undefined : `shared-seat-${color}`}
         onChange={event => onSeatsChange({ ...seats, [color]: { ...seats[color], isCPU: event.target.checked } })} />
-        <span>{seats[color].isCPU ? "CPU opponent" : <>CPU off · <span id={`shared-seat-${color}`}>Share this device</span></>}</span>
+        {seats[color].isCPU ? <span key="cpu">CPU opponent</span> :
+          <span key="human">CPU off · <span id={`shared-seat-${color}`}>Share this device</span></span>}
       </label>
       {seats[color].isCPU && <label>Level<select aria-label={`${PLAYER_COLOR_NAME[color]} difficulty`} value={seats[color].difficulty}
         onChange={event => onSeatsChange({ ...seats, [color]: { ...seats[color], difficulty: Number(event.target.value) as CpuLevel } })}>

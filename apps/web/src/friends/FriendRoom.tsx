@@ -2,7 +2,7 @@ import { ALL_COLORS, canClaimWin, hasLiveKing, isLivePiece, isPlayerInCheck, leg
 import { Board, PLAYER_COLOR_HEX, PLAYER_COLOR_NAME } from "@li4chess/ui-kit";
 import { useEffect, useMemo, useReducer, useState, type CSSProperties } from "react";
 import { BoardDisplaySettings, BoardTools, GameHeader, useBoardDisplay } from "../components/BoardDisplay.js";
-import { GameHistoryPanel, GameResultPanel, PlayerPanels, squareLabel } from "../components/GamePanels.js";
+import { GameHistoryPanel, GameResultPanel, PlayerPanels, TurnStatus, squareLabel } from "../components/GamePanels.js";
 import { Icon } from "../components/Icon.js";
 import { inviteLink, inviteRoom } from "./identity.js";
 import { MAX_COMMANDS, PRESETS, ROOM_ID, type Preset } from "./protocol.js";
@@ -65,7 +65,7 @@ function RoomBoard({ session }: { session: FriendSession }) {
       <section className="play-area" aria-label="Game board and players" ref={sizing.boardAreaRef}>
         <div className="board-frame" ref={sizing.frameRef}>
           <div className="turn-banner" data-testid="friend-turn" role="status" aria-atomic="true">
-            <span>Turn {state.turnNumber} — <strong>{statusText}</strong>{!state.result && checked.has(state.turn) && " · Check"}</span>
+            <TurnStatus turnNumber={state.turnNumber} status={statusText} check={!state.result && checked.has(state.turn)} />
           </div>
           <p className={zen ? "sr-only" : "board-help"} role="status">{selected === null || !canMove
             ? "You play " + name(seat) + ". Select a piece, then a marked square. Or drag it there."

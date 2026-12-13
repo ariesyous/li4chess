@@ -1,12 +1,27 @@
 # Project state
 
-Last updated: 2026-12-12.
+Last updated: 2026-12-13.
 
 Read with [ROADMAP.md](../ROADMAP.md), [AGENTS.md](../AGENTS.md) and the working
 tree. This file retains current decisions and evidence; Git history preserves
 superseded handoffs.
 
 ## Current focus
+
+**Browser translation during play (2026-12-13).** A browser translator can
+replace text nodes after React renders them. Removing a detached node on the
+first move, a Zen toggle or a seat change could throw `removeChild` and
+leave only the site's information section visible. The game now replaces
+whole labels while preserving the controls and the live region. Local and
+friend games share the turn label. Browser translation stays enabled.
+
+On Windows, the Chromium regression tests reproduced all three failures on
+`c27c86c` with simulated translator markup. With the fix, lint, unit tests
+and build passed. In 360×760 touch emulation, Chromium and WebKit kept the
+board playable through both Zen toggles, a Red pawn move and three CPU
+replies. In a shared game the player cards, orientation and Resign button
+updated to match Blue's turn. The checks replace text with nested font
+elements locally and require no translation service.
 
 **Piece dragging (2026-12-12, release `439fa2f`).** Players can
 drag a piece or select the source and destination separately on the same board.

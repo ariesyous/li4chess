@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { SeatSetups, useLocalGame } from "../game/useLocalGame.js";
 import type { ResumedGame } from "../game/localSave.js";
 import { BoardDisplaySettings, BoardTools, GameHeader, useBoardDisplay } from "./BoardDisplay.js";
-import { GameHistoryPanel, GameResultPanel, PlayerPanels, squareLabel } from "./GamePanels.js";
+import { GameHistoryPanel, GameResultPanel, PlayerPanels, TurnStatus, squareLabel } from "./GamePanels.js";
 import { RulesHelp } from "./RulesHelp.js";
 import { Credits } from "./Credits.js";
 import { Icon } from "./Icon.js";
@@ -56,6 +56,7 @@ export function GameScreen({ seats, onRestart, resumed }: { seats: SeatSetups; o
   const humanCount = humanSeats.length;
   const soloHuman = humanCount === 1 ? humanSeats[0] : undefined;
   const humanEliminated = soloHuman !== undefined && state.players[soloHuman].status !== "active";
+  const turnStatus = (soloHuman === state.turn && !humanEliminated ? "Your turn · " : "") + PLAYER_COLOR_NAME[state.turn] + " to move";
   useEffect(() => { setWatchingFinish(false); }, [soloHuman, humanEliminated]);
   const mode = humanCount === 4 ? "Hotseat" : humanCount === 0 ? "Four CPUs" : "Human + CPU";
   const opening = ALL_COLORS.some(color => state.completedMoves[color] < 3);
@@ -65,7 +66,7 @@ export function GameScreen({ seats, onRestart, resumed }: { seats: SeatSetups; o
   }])) as SeatSetups);
   const playAgain = () => { reset(); window.scrollTo({ top: 0, left: 0, behavior: "auto" }); };
   const activeTurn = !state.result && state.players[state.turn].status === "active";
-  const resignButton = <button type="button" disabled={replayBusy} onClick={() => confirmAction(opening ? `Resign ${PLAYER_COLOR_NAME[state.turn]}? This aborts the game because not everyone has completed three moves.` : `Resign ${PLAYER_COLOR_NAME[state.turn]}? Your army becomes dead and your King walks automatically.`, resign)}>Resign {PLAYER_COLOR_NAME[state.turn]}</button>;
+  const resignButton = <button type="button" disabled={replayBusy} onClick={() => confirmAction(opening ? `Resign ${PLAYER_COLOR_NAME[state.turn]}? This aborts the game because not everyone has completed three moves.` : `Resign ${PLAYER_COLOR_NAME[state.turn]}? Your army becomes dead and your King walks automatically.`, resign)}>{`Resign ${PLAYER_COLOR_NAME[state.turn]}`}</button>;
   return <main className={`game-shell local-game${zen ? " zen" : ""}`} ref={sizing.shellRef} style={sizing.style}>
     <div className="board-viewport" aria-hidden="true" ref={sizing.viewportRef} />
     <GameHeader display={display} context={mode + " · Local · No clock"} onSetup={changeSettings}>
@@ -76,7 +77,7 @@ export function GameScreen({ seats, onRestart, resumed }: { seats: SeatSetups; o
         <div className="board-frame" ref={sizing.frameRef}>
         <div className="turn-banner" data-testid="turn-banner" ref={turnBanner} tabIndex={-1} aria-live="polite" aria-atomic="true">
           {state.result ? <span>{state.result.reason === "abort" ? "Game aborted" : "Game finished"} · Results below</span> :
-            <span data-testid="turn-status">Turn {state.turnNumber} — <strong>{soloHuman === state.turn && !humanEliminated ? "Your turn · " : ""}{PLAYER_COLOR_NAME[state.turn]} to move</strong>{checkedColors.has(state.turn) ? " · Check" : ""}</span>}
+            <TurnStatus turnNumber={state.turnNumber} status={turnStatus} check={checkedColors.has(state.turn)} />}
           <span data-testid="cpu-status">{cpuStatus}</span>
           <span className="sr-only" data-testid="action-announcement">{actionAnnouncement}</span>
         </div>
