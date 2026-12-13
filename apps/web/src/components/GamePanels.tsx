@@ -8,6 +8,14 @@ export const squareLabel = (square: number) => `${String.fromCharCode(97 + squar
 const directions = ["bottom", "left", "top", "right"] as const;
 const points = (value: number) => Number.isInteger(value) ? String(value) : value.toFixed(2);
 
+export function TurnStatus({ turnNumber, status, check }: { turnNumber: number; status: string; check: boolean }) {
+  // Translators can replace individual text nodes. Swap the whole label when
+  // its contents change, keeping the surrounding live region mounted.
+  return <span key={`${turnNumber}:${status}:${check}`} data-testid="turn-status">
+    Turn {turnNumber} — <strong>{status}</strong>{check && " · Check"}
+  </span>;
+}
+
 export function PlayerPanels({ state, bottomColor, checkedColors, ownSeat, clocks }: {
   state: GameState; bottomColor: PlayerColor; checkedColors: ReadonlySet<PlayerColor>; ownSeat?: PlayerColor; clocks?: string[];
 }) {
@@ -21,8 +29,8 @@ export function PlayerPanels({ state, bottomColor, checkedColors, ownSeat, clock
       data-testid={`player-${color}`} data-direction={direction} aria-label={`${PLAYER_COLOR_NAME[color]}, ${direction} player`}>
       <strong className="player-name">{PLAYER_COLOR_NAME[color]} <span aria-hidden="true">{current ? "◆" : "◇"}</span></strong>
       <span className="player-kind">{player.isCPU ? `CPU L${player.cpuDifficulty ?? 3}` : color === ownSeat ? "You" : "Human"}</span>
-      <strong className="player-points">{points(player.score)} <small>pts</small><CapturedPieces player={color} groups={captures[color]} /></strong>
-      <span className="player-state">{status}{clocks && " · " + clocks[color]}</span>
+      <strong className="player-points"><span>{points(player.score)}</span> <small>pts</small><CapturedPieces player={color} groups={captures[color]} /></strong>
+      <span className="player-state"><span>{status}</span>{clocks && <span>{` · ${clocks[color]}`}</span>}</span>
     </section>;
   })}</>;
 }

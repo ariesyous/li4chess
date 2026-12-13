@@ -42,7 +42,9 @@ export function GameHeader({ display, context, onSetup, children }: {
     <div className="header-actions">
       <button type="button" className="zen-toggle" onClick={toggleZen}
         title={zen ? "Show the header, side panels and controls again" : "Hide the header and side panels to focus on the board"}>
-        <Icon name="zen" />{zen ? "Exit zen mode" : <>Zen<span className="zen-toggle-more"> mode</span></>}</button>
+        <Icon name="zen" />
+        {zen ? <span key="exit">Exit zen mode</span> : <span key="enter">Zen<span className="zen-toggle-more"> mode</span></span>}
+      </button>
       {!zen && children}
       <span className="sr-only" role="status" data-testid="zen-status">{zenStatus}</span>
     </div>
@@ -54,7 +56,7 @@ export function BoardTools({ display, bottomColor }: { display: Display; bottomC
   if (display.zen) return null;
   return <div className="board-tools">
     <label><input type="checkbox" checked={rotateToMover} onChange={event => setRotateToMover(event.target.checked)} /> Rotate board to current player</label>
-    <span>Bottom: {PLAYER_COLOR_NAME[bottomColor]}</span>
+    <span>{`Bottom: ${PLAYER_COLOR_NAME[bottomColor]}`}</span>
     {sizing.canResize && <BoardResizer getWidth={sizing.currentWidth} onResize={sizing.setSize} onReset={sizing.reset}
       min={sizing.min} max={sizing.max} value={sizing.value} />}
   </div>;
