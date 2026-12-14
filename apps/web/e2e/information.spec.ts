@@ -2,8 +2,8 @@ import { expect, test } from "@playwright/test";
 
 const base = process.env.LI4CHESS_PREVIEW_BASE === "/" ? "/" : "/li4chess/";
 const pages = [
-  ["learn/how-to-play-four-player-chess/", "How to play four-player chess"],
-  ["learn/four-player-chess-strategy/", "Four-player chess strategy for beginners"],
+  ["learn/how-to-play-four-player-chess/", "How to play 4-player chess"],
+  ["learn/four-player-chess-strategy/", "4-player chess strategy for beginners"],
   ["about/", "About li4chess"],
   ["privacy/", "Privacy on li4chess"],
 ] as const;
@@ -44,6 +44,20 @@ for (const [path, heading] of pages) {
     expect(document.mainCount).toBe(1);
     expect(document.headingCount).toBe(1);
     expect(document.appScripts).toBe(0);
+    // Structured data must parse and describe only what the page visibly says.
+    type Node = { "@type": string; itemListElement?: { item: string }[]; mainEntity?: { name: string; acceptedAnswer: { text: string } }[] };
+    const graph = [...source.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
+      .flatMap(match => (JSON.parse(match[1]) as { "@graph": Node[] })["@graph"]);
+    const text = document.text!.replace(/\s+/g, " ");
+    for (const node of graph) {
+      if (node["@type"] === "BreadcrumbList") expect(node.itemListElement!.at(-1)!.item).toBe(document.canonical[0]);
+      for (const { name, acceptedAnswer } of node.mainEntity ?? []) {
+        expect(text).toContain(name);
+        expect(text).toContain(acceptedAnswer.text);
+      }
+    }
+    if (path.startsWith("learn/")) expect(graph.map(node => node["@type"])).toContain("BreadcrumbList");
+    if (path === "learn/how-to-play-four-player-chess/") expect(graph.map(node => node["@type"])).toContain("FAQPage");
     expect(document.text!.length).toBeGreaterThan(2000);
     expect(new Set(document.ids).size).toBe(document.ids.length);
     for (const href of new Set(document.links)) {
