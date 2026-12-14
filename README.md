@@ -71,12 +71,13 @@ endings and special cases. The implemented ruleset is `li4chess-ffa-standard-v1`
 ### Guides and project information
 
 The local build includes two illustrated, static guides:
-[How to play four-player chess](apps/web/learn/how-to-play-four-player-chess/index.html)
-and [Four-player chess strategy for beginners](apps/web/learn/four-player-chess-strategy/index.html).
+[How to play 4-player chess](apps/web/learn/how-to-play-four-player-chess/index.html),
+with common questions, and [4-player chess strategy for beginners](apps/web/learn/four-player-chess-strategy/index.html).
 An [About page](apps/web/about/index.html) explains the independent project,
 feedback, source and credits. The [privacy explanation](apps/web/privacy/index.html)
 covers local saves, hosting and the existing GA4/Clarity analytics loaded through
-Cloudflare Zaraz. Local game storage does not imply an analytics-free public site.
+Cloudflare Zaraz. Both receive two named events: a new game with a human seat and
+its first human move. Local game storage does not imply an analytics-free public site.
 
 These pages are linked from setup and the game footer and remain readable without
 JavaScript. With `pnpm dev`, open `/li4chess/learn/how-to-play-four-player-chess/`,
@@ -159,10 +160,13 @@ See the [release notes and rollback procedure](docs/l1-release.md).
 
 Homepage metadata lives in [`apps/web/index.html`](apps/web/index.html); the
 information pages keep their metadata and full content in their own `index.html`
-files. Vite builds five indexable pages and the private room entry for static hosting. Internal links
+files. The homepage HTML also carries a static copy of the setup screen's banner, H1 and
+play card, which React replaces on start; it keeps the first paint from shifting. The
+homepage and guides include schema.org structured data. Vite builds five indexable pages and the private room entry for static hosting. Internal links
 follow the configured base, while canonical/search/social URLs use li4chess.org.
 Crawl files live in [`apps/web/public`](apps/web/public); keep every canonical
-URL and the sitemap in sync if the public domain changes.
+URL and the sitemap in sync if the public domain changes. Candidate search work is
+listed in the [search growth backlog](docs/growth-backlog.md).
 
 The site uses an original four-color king favicon. Its editable source is
 [`favicon.svg`](apps/web/public/favicon.svg); regenerate the PNG, multi-size ICO

@@ -8,6 +8,43 @@ superseded handoffs.
 
 ## Current focus
 
+**Search and analytics follow-up (2026-12-13, unreleased).** The maintainer
+reviewed GA4, Search Console and Clarity (baseline in the
+[search growth backlog](growth-backlog.md)). The maintainer approved these
+quick fixes and chose organic search as the only growth channel for now.
+Outreach is deferred.
+The maintainer had already registered the site with Bing Webmaster Tools.
+
+- Guide titles and H1s use "4 player chess" wording. The how-to guide gains
+  five common questions with matching FAQ structured data. Both guides have
+  Article and breadcrumb data, and the homepage has VideoGame/WebApplication data.
+- The setup card's heading is now the homepage's visible H1 ("Play free
+  4-player chess"); the screen-reader-only H1 and the no-JavaScript H1 are gone.
+- `index.html` holds a static copy of the setup banner and play card that
+  React replaces. It reserves the setup screen's measured height. On a
+  local production build with the app bundle delayed, layout shift on load fell
+  from 1.0 to 0 at 375×812 and from 0.39 to 0 at 1440×1000. Six other sizes
+  stayed at or below 0.0004. The cause was the static information section
+  painting first and being pushed down by the app.
+- About answers whether li4chess is part of Lichess and whether Lichess has
+  4-player chess. The variant list was checked on lichess.org on 2026-12-13.
+- `li4chess_game_started` and `li4chess_first_legal_move` also go to
+  `zaraz.track`. Zaraz's GA4 tool has the automatic Events action enabled,
+  which forwards these calls (dashboard checked read-only on 2026-12-13). An
+  older custom GA4 action, `local_game_start`, still fires from a CSS click
+  listener on the start buttons. It is unchanged, and its retirement is
+  in the backlog. GA4 receipt and key-event marking await deployment.
+
+Local checks on `35dc5f0` plus these changes used Windows, Node 24.18.0 and pnpm 10.33.0.
+`pnpm lint`, `pnpm test` (84 web unit tests, including 3 new analytics tests) and
+`pnpm build` passed. In Chromium, the default suite passed 168 of 170; the two
+failures were the new static-copy test, which waited too long. After fixing it,
+`seo.spec.ts` passed 8 of 8. Production preview passed 76 of 76 at `/li4chess/`
+and 76 of 76 at `/`, including the layout-shift check with a delayed bundle.
+The dev server checks only that the static copy matches, since Vite injects
+CSS there from the delayed module. Friend-room suites, WebKit and physical
+devices were not run.
+
 **Browser translation during play (2026-12-13).** A browser translator can
 replace text nodes after React renders them. Removing a detached node on the
 first move, a Zen toggle or a seat change could throw `removeChild` and
@@ -1783,9 +1820,9 @@ engineering contracts retain their evidence; deferred features are not commitmen
    `http://127.0.0.1:5173/li4chess/`, including normal and Zen modes. Use Board
    display → Fit to window if a previous smaller size is restored. This task
    explicitly excludes deployment; the changes remain unpublished.
-2. **Search discovery:** usability/SEO improvements are published and live
-   crawl files and canonical HTML are verified. Optional Search Console/Bing
-   registration and submission remain separate; no indexing guarantee is made.
+2. **Search discovery:** Search Console and Bing Webmaster Tools are registered.
+   The candidates in the [search growth backlog](growth-backlog.md) are picked by the
+   maintainer. No indexing or ranking guarantee is made.
 3. **After L1: maintenance checkpoint.** Focus on bugs and occasional feedback;
    no promised feature schedule. Additional hosting work and hosted multiplayer
    remain shelved. The [preserved hosted handoff](m3-hosted-handoff.md) needs a new

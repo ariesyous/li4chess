@@ -141,7 +141,10 @@ input[type="file"]::file-selector-button { min-height: 44px; border: 1px solid v
 .setup-learn-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 22px; margin: 0 0 16px; font-size: 13px; }
 .setup-learn-links a { display: inline-flex; align-items: center; min-height: 36px; text-underline-offset: 3px; }
 .quick-start-card { margin: 24px 0 18px; padding: 22px; background: #faf9f7; border-radius: 3px; box-shadow: 0 2px 5px #29262112; }
-.quick-start-copy h2 { font-size: 20px; margin-bottom: 10px; }
+.quick-start-copy h1 { font-size: 20px; font-weight: 500; margin-bottom: 10px; }
+/* The static setup copy in index.html reserves roughly the full setup screen's height:
+   the banner scales with the width, the rest is fixed. Measured 2026-12-13. */
+.setup-prerender { min-height: calc((min(100vw, 780px) - 48px) * 0.523 + 652px); }
 .quick-start-copy p { margin-bottom: 0; font-size: 14px; color: var(--muted); }
 .quick-start-card .primary-button, .customize-game-body > .primary-button { width: 100%; }
 .quick-start-card .primary-button { margin: 18px 0 0; }
@@ -212,7 +215,8 @@ input[type="file"]::file-selector-button { min-height: 44px; border: 1px solid v
   .setup-shell { margin: 0; padding: 20px 14px 10px; }
   .site-information, .javascript-notice { padding-left: 14px; padding-right: 14px; }
   .quick-start-card { margin-top: 18px; padding: 16px; }
-  .quick-start-copy h2 { font-size: 18px; }
+  .quick-start-copy h1 { font-size: 18px; }
+  .setup-prerender { min-height: calc((100vw - 28px) * 0.523 + 690px); }
   .seat-grid { grid-template-columns: 1fr; gap: 8px; }
   .seat-row { display: grid; grid-template-columns: 104px 1fr; align-items: center; padding: 8px; }
   .seat-row h2 { font-size: 14px; margin: 0; }

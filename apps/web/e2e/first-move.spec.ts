@@ -8,14 +8,25 @@ const base = process.env.LI4CHESS_PREVIEW_BASE === "/" ? "/" : "/li4chess/";
 const started = ["event", "li4chess_game_started"];
 const firstMove = ["event", "li4chess_first_legal_move"];
 
-function clarityCalls(page: Page) {
-  return page.evaluate(() => (window as Window & { clarityCalls?: string[][] }).clarityCalls);
+// Each event goes to Clarity and, through Zaraz, to Google Analytics 4.
+async function analyticsCalls(page: Page) {
+  const calls = await page.evaluate(() => {
+    const recorded = window as Window & { clarityCalls?: string[][]; zarazCalls?: string[] };
+    return { clarity: recorded.clarityCalls, zaraz: recorded.zarazCalls };
+  });
+  expect(calls.zaraz).toEqual(calls.clarity?.map(([, event]) => event));
+  return calls.clarity;
 }
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     const clarityCalls: string[][] = [];
-    Object.assign(window, { clarityCalls, clarity: (...args: string[]) => clarityCalls.push(args) });
+    const zarazCalls: string[] = [];
+    Object.assign(window, {
+      clarityCalls, zarazCalls,
+      clarity: (...args: string[]) => clarityCalls.push(args),
+      zaraz: { track: async (event: string) => { zarazCalls.push(event); } },
+    });
   });
 });
 
@@ -32,7 +43,7 @@ test.describe("phone", () => {
       await expect(cpu).toHaveAccessibleDescription("Share this device");
     }
     await expect(page.getByText("Share this device", { exact: true })).toHaveCount(4);
-    expect(await clarityCalls(page)).toEqual([]);
+    expect(await analyticsCalls(page)).toEqual([]);
     await page.getByRole("button", { name: "Start game", exact: true }).tap();
 
     const board = page.locator(".chess-board");
@@ -44,17 +55,17 @@ test.describe("phone", () => {
     const hintBox = (await hint.boundingBox())!;
     const boardBox = (await board.boundingBox())!;
     expect(hintBox.y + hintBox.height).toBeLessThanOrEqual(boardBox.y);
-    expect(await clarityCalls(page)).toEqual([started]);
+    expect(await analyticsCalls(page)).toEqual([started]);
 
     await pawn.tap();
     await expect(hint).toContainText("g2 selected · 2 legal destinations");
     expect(await board.boundingBox()).toEqual(boardBox);
     await page.getByRole("button", { name: "g5 empty", exact: true }).tap();
-    expect(await clarityCalls(page)).toEqual([started]);
+    expect(await analyticsCalls(page)).toEqual([started]);
     await pawn.tap();
     await page.getByRole("button", { name: "g4 empty, legal destination", exact: true }).tap();
     await expect(page.getByTestId("turn-status")).toContainText("Blue to move");
-    expect(await clarityCalls(page)).toEqual([started, firstMove]);
+    expect(await analyticsCalls(page)).toEqual([started, firstMove]);
   });
 });
 
@@ -72,14 +83,14 @@ test("CPU opening moves are skipped and each rematch can record its first human 
     const board = (await page.locator(".chess-board").boundingBox())!;
     const hint = (await page.locator(".board-help").boundingBox())!;
     expect(hint.y).toBeGreaterThan(board.y + board.height);
-    expect(await clarityCalls(page)).toEqual([...previousGame, started]);
+    expect(await analyticsCalls(page)).toEqual([...previousGame, started]);
     await page.getByRole("button", { name: "b7 Blue Pawn", exact: true }).click();
     await page.getByRole("button", { name: "d7 empty, legal destination", exact: true }).click();
     await expect(turn).toContainText("Yellow to move");
     await page.getByRole("button", { name: "j13 Yellow Pawn", exact: true }).click();
     await page.getByRole("button", { name: "j11 empty, legal destination", exact: true }).click();
     await expect(turn).toContainText("Green to move");
-    expect(await clarityCalls(page)).toEqual([...previousGame, started, firstMove]);
+    expect(await analyticsCalls(page)).toEqual([...previousGame, started, firstMove]);
 
     if (previousGame.length === 0) {
       page.once("dialog", dialog => dialog.accept());
@@ -96,7 +107,7 @@ test("a game with four CPU seats stays outside the first-move funnel", async ({ 
   await setAllDifficulties(page, 1);
   await page.getByRole("button", { name: "Start game", exact: true }).click();
   await expect(page.getByTestId("move-history").locator("li").first()).toBeVisible({ timeout: 15_000 });
-  expect(await clarityCalls(page)).toEqual([]);
+  expect(await analyticsCalls(page)).toEqual([]);
 });
 
 test("playing from an imported or resumed position cannot complete the funnel", async ({ page }) => {
@@ -109,13 +120,13 @@ test("playing from an imported or resumed position cannot complete the funnel", 
   const quickStart = page.getByRole("button", { name: "Play against computers", exact: true });
   await quickStart.click();
   await expect(page.getByTestId("turn-status")).toContainText("Turn 1");
-  expect(await clarityCalls(page)).toEqual([started]);
+  expect(await analyticsCalls(page)).toEqual([started]);
 
   await page.reload();
   await page.getByRole("button", { name: "Resume saved game", exact: true }).click();
   await makeARedPawnMove(page);
   await expect(page.getByTestId("move-history").locator("li").first()).toBeVisible();
-  expect(await clarityCalls(page)).toEqual([]);
+  expect(await analyticsCalls(page)).toEqual([]);
 
   await page.getByRole("button", { name: "New game", exact: true }).click();
   await quickStart.click();
@@ -125,5 +136,5 @@ test("playing from an imported or resumed position cannot complete the funnel", 
   await expect(page.getByTestId("replay-message")).toContainText("Replay verified");
   await makeARedPawnMove(page);
   await expect(page.getByTestId("move-history").locator("li")).toHaveCount(1);
-  expect(await clarityCalls(page)).toEqual([started]);
+  expect(await analyticsCalls(page)).toEqual([started]);
 });

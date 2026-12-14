@@ -26,12 +26,60 @@
     <meta name="twitter:description" content="Play free four-player chess against computers, share a board, or invite friends to an online game. Choose untimed play or a chess clock." />
     <meta name="twitter:image" content="https://li4chess.org/social-preview.png" />
     <meta name="twitter:image:alt" content="li4chess four-player chess board with red, blue, yellow, and green armies" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://li4chess.org/#website",
+            "url": "https://li4chess.org/",
+            "name": "li4chess",
+            "description": "Free four-player chess in your browser."
+          },
+          {
+            "@type": ["VideoGame", "WebApplication"],
+            "@id": "https://li4chess.org/#game",
+            "name": "li4chess",
+            "alternateName": ["4 player chess", "Four-player chess"],
+            "url": "https://li4chess.org/",
+            "image": "https://li4chess.org/social-preview.png",
+            "description": "Free four-player free-for-all chess on a 160-square cross-shaped board. Play against computers at ten levels, share one device, or invite friends to a private room.",
+            "genre": ["Board game", "Chess variant", "Strategy"],
+            "gamePlatform": "Web browser",
+            "operatingSystem": "Any",
+            "applicationCategory": "GameApplication",
+            "browserRequirements": "Requires JavaScript.",
+            "playMode": ["SinglePlayer", "MultiPlayer"],
+            "numberOfPlayers": { "@type": "QuantitativeValue", "minValue": 1, "maxValue": 4 },
+            "inLanguage": "en",
+            "isAccessibleForFree": true,
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+            "license": "https://github.com/ariesyous/li4chess/blob/main/LICENSE",
+            "sameAs": ["https://github.com/ariesyous/li4chess"],
+            "isPartOf": { "@id": "https://li4chess.org/#website" }
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- The app replaces this copy of the setup screen's opening section when it starts.
+         It gives the first paint and crawlers the real heading, and its reserved height
+         keeps the information below from jumping once the full setup screen appears.
+         Keep its text in step with SeatSetupScreen.tsx; seo.spec.ts compares them. -->
+    <div id="root"><main class="setup-shell setup-prerender">
+      <header class="setup-header">
+        <img src="/src/home-banner.webp" width="1734" height="907" fetchpriority="high" alt="Red, blue, yellow, and green armies on a cross-shaped chessboard" />
+      </header>
+      <section class="quick-start-card" aria-label="Play against computers">
+        <div class="quick-start-copy"><h1>Play free 4-player chess</h1>
+          <p>You play Red against three level-3 computers. No account or clock needed.</p></div>
+        <button class="primary-button" type="button" disabled><svg class="control-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m8 5 11 7-11 7Z" /></svg>Play against computers</button>
+      </section>
+    </main></div>
     <noscript>
       <div class="javascript-notice">
-        <h1>li4chess — Free four-player chess</h1>
         <p>Enable JavaScript to play the game. You can read about the game and its rules below.</p>
       </div>
     </noscript>

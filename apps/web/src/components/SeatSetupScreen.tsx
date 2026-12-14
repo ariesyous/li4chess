@@ -20,12 +20,12 @@ export function SeatSetupScreen({ seats, onSeatsChange, customizeOpen, hasSavedG
 }) {
   const [customizing, setCustomizing] = useState(customizeOpen);
   return <main className="setup-shell">
+    {/* index.html holds a static copy of the header and quick-start card for the first paint; keep them in step. */}
     <header className="setup-header">
-      <h1 className="sr-only">li4chess — Free four-player chess</h1>
       <img src={homeBanner} width={1734} height={907} alt="Red, blue, yellow, and green armies on a cross-shaped chessboard" />
     </header>
     <section className="quick-start-card" aria-label="Play against computers">
-      <div className="quick-start-copy"><h2>Play free four-player chess</h2>
+      <div className="quick-start-copy"><h1>Play free 4-player chess</h1>
         <p>You play Red against three level-3 computers. No account or clock needed.</p></div>
       <button className="primary-button" type="button" onClick={() => onStart(DEFAULT_SEATS)}><Icon name="play" />Play against computers</button>
       {hasSavedGame && <p className="setup-note">Starting a new game replaces the game saved in this browser.</p>}

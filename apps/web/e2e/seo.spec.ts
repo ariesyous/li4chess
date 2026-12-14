@@ -74,6 +74,54 @@ test("crawl files allow the public site and list the canonical public pages", as
   });
 });
 
+test("structured data describes the free browser game", async ({ request }) => {
+  const html = await (await request.get(homepage)).text();
+  const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(match => JSON.parse(match[1]));
+  expect(blocks).toHaveLength(1);
+  const game = blocks[0]["@graph"].find((item: { "@type": unknown }) => Array.isArray(item["@type"]) && item["@type"].includes("VideoGame"));
+  expect(game).toMatchObject({ url: canonical, isAccessibleForFree: true, offers: { price: "0" } });
+});
+
+// Delaying the app bundle reproduces a slow connection, where the static HTML paints first.
+const appBundle = /(\/src\/main\.tsx|\/assets\/index-[^/]+\.js)$/;
+for (const [name, width, height] of [["phone", 375, 812], ["desktop", 1440, 1000]] as const) {
+  test.describe(name, () => {
+    test.use({ viewport: { width, height } });
+    test("the static setup copy matches the app and the page does not jump when it starts", async ({ page }) => {
+      await page.route(appBundle, async route => { await new Promise(resolve => setTimeout(resolve, 1200)); await route.continue(); });
+      await page.addInitScript(() => {
+        const shifts: number[] = [];
+        Object.assign(window, { layoutShifts: shifts });
+        new PerformanceObserver(list => {
+          for (const entry of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[]) {
+            if (!entry.hadRecentInput) shifts.push(entry.value);
+          }
+        }).observe({ type: "layout-shift", buffered: true });
+      });
+      const summary = () => page.evaluate(() => {
+        const card = document.querySelector("#root .quick-start-card")!;
+        const banner = document.querySelector<HTMLImageElement>("#root .setup-header img")!;
+        return { heading: card.querySelector("h1")?.textContent, copy: card.querySelector("p")?.textContent?.replace(/\s+/g, " "),
+          button: card.querySelector("button")?.textContent, alt: banner.alt, banner: new URL(banner.src).pathname,
+          headings: document.querySelectorAll("h1").length };
+      });
+      // The load event waits for the delayed bundle, so inspect the static copy before it.
+      await page.goto(homepage, { waitUntil: "commit" });
+      await expect(page.locator(".setup-prerender")).toBeVisible();
+      const prerendered = await summary();
+      await expect(page.locator(".setup-prerender")).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Play against computers", exact: true })).toBeEnabled();
+      expect(await summary()).toEqual(prerendered);
+      expect(prerendered.headings).toBe(1);
+      // The Vite dev server injects CSS from the delayed module, so only built pages can be measured.
+      if (await page.locator('script[src*="@vite/client"]').count()) return;
+      await page.waitForTimeout(500);
+      const shifts = await page.evaluate(() => (window as Window & { layoutShifts?: number[] }).layoutShifts ?? []);
+      expect(shifts.reduce((total, shift) => total + shift, 0)).toBeLessThan(0.05);
+    });
+  });
+}
+
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
   test("site information and the game requirement remain readable", async ({ page }) => {
@@ -96,7 +144,7 @@ for (const [name, width, height] of [["desktop", 1440, 1000], ["phone", 360, 800
       const play = page.getByRole("button", { name: "Play against computers", exact: true });
       await expect(banner).toBeInViewport();
       await expect(banner).toHaveJSProperty("naturalWidth", 1734);
-      await expect(page.getByRole("heading", { name: "Play free four-player chess" })).toBeInViewport();
+      await expect(page.getByRole("heading", { level: 1, name: "Play free 4-player chess" })).toBeInViewport();
       await expect(information).toBeVisible();
       await expect(play).toBeInViewport();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
