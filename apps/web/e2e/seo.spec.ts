@@ -70,7 +70,11 @@ test("crawl files allow the public site and list the canonical public pages", as
     root: "urlset",
     namespace: "http://www.sitemaps.org/schemas/sitemap/0.9",
     locations: [canonical, `${canonical}learn/how-to-play-four-player-chess/`,
-      `${canonical}learn/four-player-chess-strategy/`, `${canonical}about/`, `${canonical}privacy/`],
+      `${canonical}learn/four-player-chess-strategy/`,
+      ...["four-player-chess-board-setup", "play-four-player-chess-against-computer", "four-player-chess-rules",
+        "four-player-chess-teams-vs-free-for-all", "four-player-chess-openings", "four-player-chess-scoring",
+        "history-of-four-player-chess"].map(slug => `${canonical}learn/${slug}/`),
+      `${canonical}about/`, `${canonical}privacy/`],
   });
 });
 

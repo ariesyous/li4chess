@@ -1,10 +1,17 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
-  ALL_COLORS, PieceType, PlayerColor, VALID_SQUARES, applyMoveRequest, captureValue, claimWin, localSquare,
+  ALL_COLORS, PieceType, PlayerColor, VALID_SQUARES, applyMoveRequest, captureValue, claimWin, legalMoves, localSquare,
 } from "@li4chess/engine";
+import { CPU_POLICIES } from "@li4chess/bot";
 import {
-  afterCapture, afterRecapture, beforeCapture, coordinates, promotionTo, startingBoard, teachingPosition,
+  afterCapture, afterRecapture, armyLayout, beforeCapture, beforeTripleCheck, coordinates, openingIdeas, openingRoundOne,
+  openingRoundTwo, playOpening, promotionTo, queenAndKingSquares, startingBoard, teachingPosition, tripleCheckFrom, tripleCheckTo,
 } from "../src/content/guidePositions.js";
+import { HYBRID_POLICIES } from "../src/game/hybridPolicy.js";
+
+const guide = (slug: string) => readFileSync(new URL(`../learn/${slug}/index.html`, import.meta.url), "utf8");
+const visibleText = (source: string) => source.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
 describe("published guide examples", () => {
   it("shows the real 160-square board and all four starting armies", () => {
@@ -51,5 +58,92 @@ describe("published guide examples", () => {
     expect(result?.winner).toBe(PlayerColor.Red);
     expect(result?.placements.map(({ color, score, place }) => [color, score, place]))
       .toEqual([[0, 40, 1], [1, 30, 2], [2, 28, 3], [3, 0, 4]]);
+  });
+
+  it("lists the starting squares printed in the board setup guide", () => {
+    expect(ALL_COLORS.map(armyLayout)).toEqual([
+      { back: ["d1 Rook", "e1 Knight", "f1 Bishop", "g1 Queen", "h1 King", "i1 Bishop", "j1 Knight", "k1 Rook"],
+        pawns: ["d2", "e2", "f2", "g2", "h2", "i2", "j2", "k2"], queen: "g1", king: "h1" },
+      { back: ["a11 Rook", "a10 Knight", "a9 Bishop", "a8 Queen", "a7 King", "a6 Bishop", "a5 Knight", "a4 Rook"],
+        pawns: ["b11", "b10", "b9", "b8", "b7", "b6", "b5", "b4"], queen: "a8", king: "a7" },
+      { back: ["k14 Rook", "j14 Knight", "i14 Bishop", "h14 Queen", "g14 King", "f14 Bishop", "e14 Knight", "d14 Rook"],
+        pawns: ["k13", "j13", "i13", "h13", "g13", "f13", "e13", "d13"], queen: "h14", king: "g14" },
+      { back: ["n4 Rook", "n5 Knight", "n6 Bishop", "n7 Queen", "n8 King", "n9 Bishop", "n10 Knight", "n11 Rook"],
+        pawns: ["m4", "m5", "m6", "m7", "m8", "m9", "m10", "m11"], queen: "n7", king: "n8" },
+    ]);
+    expect(queenAndKingSquares.map(coordinates)).toEqual(["g1", "h1", "a8", "a7", "h14", "g14", "n7", "n8"]);
+    // 196 squares minus four 3x3 corners; the centre block plus four arms gives the same count.
+    expect(196 - 4 * 9).toBe(VALID_SQUARES.length);
+    expect(8 * 8 + 4 * 3 * 8).toBe(160);
+    const page = guide("four-player-chess-board-setup");
+    const table = page.slice(page.indexOf("<tbody>"), page.indexOf("</tbody>"));
+    const rows = [...table.matchAll(/<tr><th scope="row">([^<]+)<\/th><td>([^<]+)<\/td><td>([^<]+)<\/td><td>([^<]+)<\/td><td>([^<]+)<\/td><\/tr>/g)];
+    expect(rows).toHaveLength(9);
+    rows.slice(0, 8).forEach((row, index) => {
+      ALL_COLORS.forEach(color => expect(row[2 + color]).toBe(armyLayout(color).back[index].split(" ")[0]));
+      expect(row[1]).toBe(armyLayout(0).back[index].split(" ")[1]);
+    });
+    const ranges = ALL_COLORS.map(color => {
+      const squares = armyLayout(color).pawns.slice().sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
+      return `${squares[0]}–${squares.at(-1)}`;
+    });
+    // Blue and Green pawns sort numerically, Red and Yellow alphabetically: compare as sets of endpoints.
+    expect(rows[8].slice(2).map(cell => cell.split("–").sort().join("–")))
+      .toEqual(ranges.map(range => range.split("–").sort().join("–")));
+  });
+
+  it("plays the two-round opening example legally with no captures or checks", () => {
+    const state = playOpening();
+    expect(state.moveHistory.map(move => `${coordinates(move.from)}-${coordinates(move.to)}`))
+      .toEqual(["g2-g4", "b8-d8", "h13-h11", "m7-k7", "j1-i3", "a5-c6", "e14-f12", "n10-l9"]);
+    expect(state.moveHistory.every(move => move.isCheck.length === 0 && move.eliminates.length === 0)).toBe(true);
+    expect(state.board.filter(Boolean)).toHaveLength(64);
+    expect(state.turn).toBe(PlayerColor.Red);
+    expect(state.awardLedger).toEqual([]);
+    expect(openingRoundOne).toHaveLength(4);
+    expect(openingRoundTwo).toHaveLength(4);
+  });
+
+  it("offers every first-move idea as a legal move for its own army", () => {
+    for (const idea of openingIdeas) {
+      const state = { ...startingBoard, turn: idea.owner };
+      const legal = legalMoves(state);
+      for (const move of [idea.queenPawn, idea.kingPawn, idea.queensideKnight, idea.kingsideKnight]) {
+        expect(legal.some(candidate => candidate.from === move.from && candidate.to === move.to)).toBe(true);
+      }
+    }
+    const page = visibleText(guide("four-player-chess-openings"));
+    for (const { queenPawn, kingPawn, queensideKnight, kingsideKnight } of openingIdeas) {
+      const text = (move: { from: number; to: number }) => `${coordinates(move.from)}–${coordinates(move.to)}`;
+      for (const move of [queenPawn, kingPawn]) expect(page).toContain(text(move));
+      for (const move of [queensideKnight, kingsideKnight]) expect(page).toContain(`N${text(move)}`);
+    }
+  });
+
+  it("scores the capture-and-triple-check example as 5 + 20, or 5 + 5 with a Queen", () => {
+    const rook = applyMoveRequest(beforeTripleCheck, { from: tripleCheckFrom, to: tripleCheckTo });
+    expect(rook.awardLedger.map(award => [award.rule, award.recipient, award.delta])).toEqual([
+      ["capture", PlayerColor.Red, 5], ["multi-check", PlayerColor.Red, 20]]);
+    expect(rook.players[PlayerColor.Red].score).toBe(25);
+    const queenBoard = beforeTripleCheck.board.slice();
+    queenBoard[tripleCheckFrom] = { type: PieceType.Queen, owner: PlayerColor.Red, hasMoved: true };
+    const queen = applyMoveRequest({ ...beforeTripleCheck, board: queenBoard }, { from: tripleCheckFrom, to: tripleCheckTo });
+    expect(queen.awardLedger.map(award => [award.rule, award.delta])).toEqual([["capture", 5], ["multi-check", 5]]);
+  });
+});
+
+describe("computer level table in the play-against-computer guide", () => {
+  it("matches the browser engine limits and the in-game level names", () => {
+    const page = guide("play-four-player-chess-against-computer");
+    const rows = [...page.matchAll(/<tr><th scope="row">(\d+)<\/th><td>([^<]+)<\/td><td>([^<]+)<\/td><td>([^<]+)<\/td><td>(\d+)<\/td><\/tr>/g)];
+    expect(rows).toHaveLength(10);
+    const time = (ms: number | null) => ms! >= 1000 ? `${ms! / 1000} s` : `${ms} ms`;
+    for (const [, level, name, thinking, nodes, depth] of rows) {
+      const key = Number(level) as keyof typeof HYBRID_POLICIES;
+      expect(name).toBe(CPU_POLICIES[key].label);
+      expect(thinking).toBe(time(CPU_POLICIES[key].timeMs));
+      expect(nodes).toBe(HYBRID_POLICIES[key].nodeBudget.toLocaleString("en-US"));
+      expect(Number(depth)).toBe(HYBRID_POLICIES[key].maxDepth);
+    }
   });
 });

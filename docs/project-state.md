@@ -45,6 +45,26 @@ The dev server checks only that the static copy matches, since Vite injects
 CSS there from the delayed module. Friend-room suites, WebKit and physical
 devices were not run.
 
+**Search content pages (2026-12-13, unreleased, branch `claude/search-backlog-content`
+on top of the search/SEO changes).** Backlog items C1 to C8 are implemented as seven
+static guides under `apps/web/learn/` (board setup, playing against the computer,
+rules quick reference, teams versus free-for-all, openings, scoring, history), each
+with Article and breadcrumb data, a sitemap entry and links from the homepage, About
+and the older guides. The scoring, board-setup, computer and teams pages carry
+FAQ data that matches their visible text. C6 adds a homepage section and a how-to FAQ
+answer that use "4 person", "4 way", "four-handed" and "chess for 4". Four new
+engine-validated diagrams were generated. New web unit tests check every printed
+starting square, the opening moves, the 5 + 20 and 5 + 5 multi-check example and the
+CPU level table against the engine and bot sources. The teams and history pages cite
+Chess.com and Wikipedia pages read on 2026-12-13; exact Chess.com launch dates were
+left out because the sources disagree. The maintainer dropped P3 (PWA/offline) on
+2026-12-13, so nothing PWA-related was added. Nothing was pushed or deployed.
+
+Validation on Windows, Node 24.18.0, pnpm 10.33.0: `pnpm lint`, `pnpm test` (89 web
+unit tests), `pnpm build`, the full Chromium suite (184 passed) and the production
+preview suite at `/li4chess/` and at `/` (90 passed each) passed. WebKit, friend-room
+suites and physical devices were not run.
+
 **Browser translation during play (2026-12-13).** A browser translator can
 replace text nodes after React renders them. Removing a detached node on the
 first move, a Zen toggle or a seat change could throw `removeChild` and
