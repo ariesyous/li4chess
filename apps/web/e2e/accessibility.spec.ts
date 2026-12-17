@@ -82,7 +82,7 @@ test("fresh phone setup offers a visible one-click solo game and focuses its boa
   await expect(page.getByTestId("turn-banner")).toBeFocused();
   await expect(page.getByTestId("turn-status")).toContainText("Your turn");
   await expect(page.getByTestId("player-0")).toContainText("You");
-  for (const color of [1, 2, 3]) await expect(page.getByTestId(`player-${color}`)).toContainText("CPU L3");
+  for (const color of [1, 2, 3]) await expect(page.getByTestId(`player-${color}`)).toContainText("CPU · Medium");
   await expect(page.getByRole("button", { name: "Save game", exact: true })).not.toBeVisible();
   await expect(page.getByTestId("save-message")).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);

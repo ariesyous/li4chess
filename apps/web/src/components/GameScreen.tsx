@@ -1,6 +1,5 @@
 import { ALL_COLORS, PlayerColor, isPlayerInCheck, isLivePiece, hasLiveKing, canClaimWin } from "@li4chess/engine";
-import { CPU_POLICIES } from "@li4chess/bot";
-import type { CpuLevel } from "@li4chess/bot";
+import { difficultyName } from "./CpuDifficultySelect.js";
 import { Board, PLAYER_COLOR_NAME } from "@li4chess/ui-kit";
 import { useEffect, useRef, useState } from "react";
 import { SeatSetups, useLocalGame } from "../game/useLocalGame.js";
@@ -118,7 +117,7 @@ export function GameScreen({ seats, onRestart, resumed }: { seats: SeatSetups; o
       {!zen && <aside className="game-sidebar" aria-label="Game controls and history">
         <section className="card controls"><h2>Your game</h2>
           <p>{soloHuman !== undefined ? `You play ${PLAYER_COLOR_NAME[soloHuman]}. ` : `${mode}. `}Highest final points win. Protect your King; checkmated and stalemated armies stay as harmless blockers.</p>
-          {state.players[state.turn].isCPU && !state.result && <p className="subtle">CPU level {state.players[state.turn].cpuDifficulty ?? 3}: {CPU_POLICIES[(state.players[state.turn].cpuDifficulty ?? 3) as CpuLevel].label}.</p>}
+          {state.players[state.turn].isCPU && !state.result && <p className="subtle">The CPU is playing on {difficultyName(state.players[state.turn].cpuDifficulty)}.</p>}
           <p className="subtle" data-testid="save-message" role="status">{saveMessage}</p>
           {game.saveFailed && <button type="button" onClick={save}><Icon name="save" />Retry save</button>}
           {activeTurn && !state.players[state.turn].isCPU && <div className="button-row game-actions">{resignButton}</div>}

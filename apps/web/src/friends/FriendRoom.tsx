@@ -2,6 +2,7 @@ import { ALL_COLORS, canClaimWin, hasLiveKing, isLivePiece, isPlayerInCheck, leg
 import { Board, PLAYER_COLOR_HEX, PLAYER_COLOR_NAME } from "@li4chess/ui-kit";
 import { useEffect, useMemo, useReducer, useState, type CSSProperties } from "react";
 import { BoardDisplaySettings, BoardTools, GameHeader, useBoardDisplay } from "../components/BoardDisplay.js";
+import { CpuDifficultySelect, difficultyName } from "../components/CpuDifficultySelect.js";
 import { GameHistoryPanel, GameResultPanel, PlayerPanels, TurnStatus, squareLabel } from "../components/GamePanels.js";
 import { Icon } from "../components/Icon.js";
 import { inviteLink, inviteRoom } from "./identity.js";
@@ -164,10 +165,9 @@ export function FriendRoom() {
       <div className="seat-grid">{ALL_COLORS.map(c => {
         const v = s.seats[c];
         return <section key={c} className="seat-row" aria-label={name(c) + " seat"} style={{ "--seat-color": PLAYER_COLOR_HEX[c] } as CSSProperties}>
-          <h2>{name(c)}</h2><p>{v.human ? (seat === c ? "You" : c === 0 ? "Host" : "Friend") + " · " + (v.connected ? v.ready ? "Ready" : "Choosing" : "Reconnecting") : "Open · CPU level " + v.level}</p>
-          {!v.human && (hosting ? <label>CPU level<select aria-label={name(c) + " CPU level"} value={v.level}
-            onChange={e => session.configure(s.clock, c, Number(e.target.value))}>
-            {Array.from({ length: 10 }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</select></label> :
+          <h2>{name(c)}</h2><p>{v.human ? (seat === c ? "You" : c === 0 ? "Host" : "Friend") + " · " + (v.connected ? v.ready ? "Ready" : "Choosing" : "Reconnecting") : "Open · CPU · " + difficultyName(v.level)}</p>
+          {!v.human && (hosting ? <label>CPU level<CpuDifficultySelect label={name(c) + " CPU level"} level={v.level}
+            onChange={level => session.configure(s.clock, c, level)} /></label> :
             <button disabled={!session.synchronized} onClick={() => session.pick(c)}>Take {name(c)}</button>)}
         </section>;
       })}</div>

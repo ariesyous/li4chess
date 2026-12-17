@@ -3,6 +3,7 @@ import { PLAYER_COLOR_HEX, PLAYER_COLOR_NAME } from "@li4chess/ui-kit";
 import { useMemo, type CSSProperties, type ReactNode, type Ref } from "react";
 import { capturedPiecesByPlayer } from "../game/capturedPieces.js";
 import { CapturedPieces } from "./CapturedPieces.js";
+import { CpuPlayerLabel } from "./CpuDifficultySelect.js";
 
 export const squareLabel = (square: number) => `${String.fromCharCode(97 + square % 14)}${Math.floor(square / 14) + 1}`;
 const directions = ["bottom", "left", "top", "right"] as const;
@@ -28,7 +29,7 @@ export function PlayerPanels({ state, bottomColor, checkedColors, ownSeat, clock
       style={{ "--seat-color": PLAYER_COLOR_HEX[color] } as CSSProperties}
       data-testid={`player-${color}`} data-direction={direction} aria-label={`${PLAYER_COLOR_NAME[color]}, ${direction} player`}>
       <strong className="player-name">{PLAYER_COLOR_NAME[color]} <span aria-hidden="true">{current ? "◆" : "◇"}</span></strong>
-      <span className="player-kind">{player.isCPU ? `CPU L${player.cpuDifficulty ?? 3}` : color === ownSeat ? "You" : "Human"}</span>
+      <span className="player-kind">{player.isCPU ? <CpuPlayerLabel level={player.cpuDifficulty} /> : color === ownSeat ? "You" : "Human"}</span>
       <strong className="player-points"><span>{points(player.score)}</span> <small>pts</small><CapturedPieces player={color} groups={captures[color]} /></strong>
       <span className="player-state"><span>{status}</span>{clocks && <span>{` · ${clocks[color]}`}</span>}</span>
     </section>;

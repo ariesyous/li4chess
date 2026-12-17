@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applyMove } from "../src/rules/applyMove.js";
-import { hasLegalMove, legalMoves } from "../src/rules/legality.js";
+import { hasLegalMove, legalCaptures, legalMoves } from "../src/rules/legality.js";
 import { createInitialState } from "../src/setup.js";
 import { ALL_COLORS, GameState } from "../src/types.js";
 
@@ -17,7 +17,9 @@ function mulberry32(seed: number) {
 
 function expectAgreement(state: GameState): void {
   for (const color of ALL_COLORS) {
-    expect(hasLegalMove(state, color), `disagreed for ${color}`).toBe(legalMoves(state, color).length > 0);
+    const moves = legalMoves(state, color);
+    expect(hasLegalMove(state, color), `disagreed for ${color}`).toBe(moves.length > 0);
+    expect(legalCaptures(state, color)).toEqual(moves.filter(move => move.captured));
   }
 }
 

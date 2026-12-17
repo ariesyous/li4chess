@@ -83,7 +83,10 @@ async function openRoom(browser: Browser, base: string, count: number, timed = f
       }
     }
     const host = pages[0];
-    for (const select of await host.getByLabel(/CPU level/).all()) await select.selectOption("1");
+    for (const select of await host.getByLabel(/CPU level/).all()) {
+      await expect(select.locator("option")).toHaveText(["Easy", "Medium", "Hard", "Extra Hard", "Grandmaster"]);
+      await select.selectOption({ label: "Easy" });
+    }
     for (const page of pages.slice(1)) await page.getByRole("button", { name: "Ready to play" }).click();
     await host.getByRole("button", { name: "Start friend game" }).click();
     for (const [i, page] of pages.entries()) {

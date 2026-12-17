@@ -37,7 +37,7 @@ test("level 10 completes a real adviser turn and resumes with its difficulty", a
   const saved = await page.evaluate(() => localStorage.getItem("li4chess.local-game.v1"));
   await page.reload();
   await page.getByRole("button", { name: "Resume saved game", exact: true }).click();
-  await expect(page.getByTestId("player-0")).toContainText("CPU L10");
+  await expect(page.getByTestId("player-0")).toContainText("CPU · Grandmaster");
   await expect(page.getByTestId("turn-status")).toContainText("Blue to move");
   await expect(page.getByTestId("move-history").locator("li")).toHaveCount(1);
   const resumed = await page.evaluate(() => localStorage.getItem("li4chess.local-game.v1"));

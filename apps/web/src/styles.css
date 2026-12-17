@@ -66,7 +66,13 @@ html:has(.local-game) { scrollbar-gutter: stable; }
 .player-right { right: 0; bottom: 0; }
 .player-name { grid-column: 1; font-size: 14px; }
 .player-name span { font-size: 9px; }
-.player-kind { grid-column: 1; color: var(--muted); }
+.player-kind { grid-column: 1; color: var(--muted); container-type: inline-size; }
+.cpu-short { display: none; }
+/* Keep the name on one line inside the board corners, with the full name available to screen readers. */
+@container (max-width: 112px) {
+  .cpu-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .cpu-short { display: inline; white-space: nowrap; }
+}
 .player-points { grid-column: 2; grid-row: 1; font-size: 22px; font-weight: 400; font-variant-numeric: tabular-nums; }
 .player-points small { font-size: 10px; }
 .player-state { grid-column: 2; grid-row: 2; font-size: 11px; }
@@ -264,6 +270,7 @@ input[type="file"]::file-selector-button { min-height: 44px; border: 1px solid v
     .local-game .player-points small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   }
   @container (min-width: 600px) {
+    .local-game .player-kind { width: max(66px, calc(55% - 8px)); }
     .local-game .player-captures { position: absolute; top: 6px; right: 6px; bottom: 6px; left: max(80px, 55%); width: auto; height: auto; margin: 0; padding: 0; background: transparent; border-radius: 2px; }
     .local-game .player-captures:hover, .local-game .player-captures:focus-visible { background: #eeece8; }
     .local-game .captures-compact { display: none; }

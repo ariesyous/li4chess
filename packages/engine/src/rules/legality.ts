@@ -37,10 +37,21 @@ function boardAfterIfLegal(
  * multiple opponents at once).
  */
 export function legalMoves(state: GameState, color: PlayerColor = state.turn): Move[] {
+  return collectLegalMoves(state, color, false);
+}
+
+/** Equivalent to filtering legalMoves for captures, without checking and
+ * annotating every quiet move. Includes en passant and capturing promotions. */
+export function legalCaptures(state: GameState, color: PlayerColor = state.turn): Move[] {
+  return collectLegalMoves(state, color, true);
+}
+
+function collectLegalMoves(state: GameState, color: PlayerColor, capturesOnly: boolean): Move[] {
   const opponents = activePlayersExcept(state, color);
   const result: Move[] = [];
 
   for (const move of pseudoLegalMoves(state, color)) {
+    if (capturesOnly && !move.captured) continue;
     const resultingBoard = boardAfterIfLegal(state, move, color, opponents);
     if (resultingBoard === null) continue;
 

@@ -17,12 +17,16 @@ The homepage shows all four armies on the cross-shaped board above the
 quick-start controls.
 
 - **Jump straight in.** Choose **Play against computers** to play Red against
-  three level-3 CPUs, or **Customize game** to mix human and CPU seats. Human
+  three computers on Medium, or **Customize game** to mix human and CPU seats. Human
   seats show **Share this device**. All four seats can be computers, too.
-- **Choose your challenge.** Ten CPU difficulty levels run in your browser,
-  with up to ten seconds of thinking time per turn,
-  using the Tetrarch advisory hybrid with a native fallback. li4chess validates
-  every move and determines all rules and results.
+- **Choose your challenge.** Pick Easy, Medium, Hard, Extra Hard or Grandmaster
+  for each computer, including open seats in friend rooms. These presets give
+  the browser CPU up to ten seconds per turn. They carry no chess rating.
+  From Medium up, the Tetrarch advisory hybrid and native fallback check what
+  opponents could take before the next turn. When every move exposes material,
+  the bot tries to minimize its biggest immediate loss. li4chess validates
+  moves and determines all rules and results. Older games keep their original
+  difficulty settings on resume, replay import and rematch.
 - **Follow the action.** Legal-move highlights, check indicators, optional board
   rotation, captured pieces in each player's card, move history and a points
   ledger help you keep track of four armies.

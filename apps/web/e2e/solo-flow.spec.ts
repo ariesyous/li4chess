@@ -11,9 +11,18 @@ const producer: EngineBuildIdentityV1 = {
   workingTree: { status: "unreproducible", reason: "Solo flow browser fixture" },
 };
 
+test("new CPU seats offer five named difficulties, with Medium selected by default", async ({ page }) => {
+  await page.goto("/"); await openCustomize(page);
+  const select = page.getByLabel("Blue difficulty");
+  await expect(select.locator("option")).toHaveText(["Easy", "Medium", "Hard", "Extra Hard", "Grandmaster"]);
+  expect(await select.locator("option").evaluateAll(options =>
+    options.map(option => (option as HTMLOptionElement).value))).toEqual(["1", "3", "6", "8", "10"]);
+  await expect(select).toHaveValue("3");
+});
+
 test("play again immediately starts fresh with customized seats and difficulty", async ({ page }) => {
   await page.goto("/"); await openCustomize(page);
-  await page.getByLabel("Blue difficulty").selectOption("2");
+  await page.getByLabel("Blue difficulty").selectOption("8");
   await page.getByLabel("Yellow CPU", { exact: true }).uncheck();
   await page.getByLabel("Green CPU", { exact: true }).uncheck();
   await page.getByRole("button", { name: "Start game", exact: true }).click();
@@ -29,7 +38,7 @@ test("play again immediately starts fresh with customized seats and difficulty",
   await expect(page.getByTestId("turn-status")).toContainText("Turn 1");
   await expect(page.getByTestId("game-result")).toHaveCount(0);
   await expect(page.getByTestId("move-history").locator("li")).toHaveCount(0);
-  await expect(page.getByTestId("player-1")).toContainText("CPU L2");
+  await expect(page.getByTestId("player-1")).toContainText("CPU · Extra Hard");
   for (const color of [0, 2, 3]) await expect(page.getByTestId(`player-${color}`)).toContainText("Human");
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("li4chess.local-game.v1")!));
   expect(saved.requests).toEqual([]);
@@ -52,7 +61,7 @@ test("rematch and Change settings use imported current seats, clearing results a
   await expect(page.getByTestId("replay-message")).toHaveCount(0);
   await expect(page.getByTestId("move-history").locator("li")).toHaveCount(0);
   await expect(page.getByTestId("award-ledger").locator("li")).toHaveCount(0);
-  for (const [color, level] of [[1, 6], [2, 9], [3, 10]]) await expect(page.getByTestId(`player-${color}`)).toContainText(`CPU L${level}`);
+  for (const [color, level] of [[1, "Hard"], [2, "Level 9"], [3, "Grandmaster"]]) await expect(page.getByTestId(`player-${color}`)).toContainText(`CPU · ${level}`);
   for (const color of [0, 1, 2, 3]) await expect(page.getByTestId(`player-${color}`)).toContainText("0 pts");
   const saved = await page.evaluate(() => localStorage.getItem("li4chess.local-game.v1"));
   const recovered = await resumeLocalGame({ getItem: () => saved, setItem: () => {} });
@@ -69,6 +78,12 @@ test("rematch and Change settings use imported current seats, clearing results a
     await expect(page.getByLabel(`${name} CPU`, { exact: true })).toBeChecked();
     await expect(page.getByLabel(`${name} difficulty`, { exact: true })).toHaveValue(level);
   }
+  const yellow = page.getByLabel("Yellow difficulty");
+  await expect(yellow.locator("option:checked")).toHaveText("Level 9 (saved)");
+  await expect(page.getByLabel("Blue difficulty").locator("option")).toHaveCount(5);
+  await yellow.selectOption({ label: "Medium" });
+  await expect(yellow.locator("option")).toHaveCount(5);
+  await expect(yellow).toHaveValue("3");
   await expect(page.getByRole("button", { name: "Resume saved game", exact: true })).toBeVisible();
 });
 
