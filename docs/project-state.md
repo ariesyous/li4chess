@@ -8,7 +8,7 @@ superseded handoffs.
 
 ## Current focus
 
-**CPU exchange choice and five difficulties (2026-12-17).**
+**CPU exchange choice and five difficulties (2026-12-17, release `298e88f`).**
 The new menu uses Easy (1), Medium (3, quick start), Hard (6), Extra Hard
 (8) and Grandmaster (10) in local games and friend rooms. The maintainer
 suggested the names. The mapping retains the default and upper limit. All ten
@@ -21,6 +21,22 @@ turn, capped at 200 ms, for review. In the saved game at ply 60 both Medium
 and Hard chose Qg3xf3 in Node and bundled Chromium, reducing estimated loss
 from eight to four and saving the queen. No rule, asset or overall time
 limit changed.
+
+**Live verification.** [GitHub Pages](https://github.com/ariesyous/li4chess/actions/runs/50128805206)
+published [`298e88f`](https://github.com/ariesyous/li4chess/commit/298e88ffef9227c4df7d5c46f974432ecfceeae0)
+to [li4chess.org](https://li4chess.org/).
+[CI](https://github.com/ariesyous/li4chess/actions/runs/50128805267) passed
+lint, build, 810 unit tests, 171 browser tests and 76 production-preview
+tests. Ten friend-room checks passed on each URL path. The custom-domain
+path also passed the local TURN relay check. CI skipped live PeerJS Cloud.
+
+On Windows, fresh Chromium 141 and WebKit 26 sessions exported verified
+replays with that revision. Both showed all five choices, loaded the WASM
+and NNUE assets, and returned to Red after g2–g3 and three CPU replies.
+Both also reproduced Qg3xf3 on Medium and Hard in the ply 60 position
+below. The menu fit at 360 pixels and the friend-room entry opened.
+In both browsers, a test replay kept levels 4 and 9 through a rematch,
+reload, resume and return to setup.
 
 **Matched rerun.** Same Node and hardware, six concurrent groups, CPU jobs,
 assets, tier IDs, opening moves, seat orders, seeds and 400-ply limit as
