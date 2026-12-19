@@ -45,7 +45,7 @@ standalone outcome; no automatic progression to hosted play is planned.
 
 ## Current baseline
 
-**Premoves (2026-12-19).** Solo players and friend-room participants can
+**Premoves (2026-12-19, released).** Solo players and friend-room participants can
 queue one move while waiting. The browser checks it against the position
 when their turn arrives. Local shared-device games keep turn-by-turn input.
 [Controls](README.md#controls-and-saves) · [Validation](docs/project-state.md#current-focus)

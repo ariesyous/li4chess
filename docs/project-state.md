@@ -8,7 +8,7 @@ superseded handoffs.
 
 ## Current focus
 
-**Premoves (2026-12-19, based on `40a2822`).** The maintainer requested
+**Premoves (2026-12-19, release `a075e51`).** The maintainer requested
 off-turn input and approved publication after validation. Solo games and
 friend rooms share [board input](../apps/web/src/game/useMoveInput.ts).
 Players can select, tap, drag or use the keyboard to queue one move for
@@ -22,15 +22,32 @@ or room command path. A capture of the moving piece, loss of control,
 room pause, loss of sync or game change clears the queue. No rules,
 clock, save, wire or replay format changed.
 
-**Local validation.** On Windows, Node 24.18.0 and pnpm 10.33.0, uncached
-lint, 822 unit tests, the build, 176 Chromium browser tests, 81 production
-preview tests and 11 friend-room checks passed on this worktree. The arena
-checks detected in-flight documentation edits, then timed out in the
-sandbox. The full unit suite passed serially outside it at unchanged limits.
+**Live verification.** [GitHub Pages](https://github.com/ariesyous/li4chess/actions/runs/50455921852)
+published [`a075e51`](https://github.com/ariesyous/li4chess/commit/a075e512a2de890d8b9a20255752d29bb48cb28d).
+[CI](https://github.com/ariesyous/li4chess/actions/runs/50455921997) passed
+lint, the build, 822 unit tests, 176 browser tests, 81 production preview
+tests and 11 friend-room tests on each base path. The custom-domain build
+also passed the local TURN relay test.
+
+On [li4chess.org](https://li4chess.org/), fresh Chromium 141 and WebKit 26
+sessions confirmed that revision, queued h4–h5 during the first CPU
+rotation, played it on turn 5 and returned to Red on turn 9. In a live
+3+2 friend room, a Chromium guest using touch emulation queued b7–d7
+before the host moved. Both browsers exported matching verified replays
+after the two CPU replies. The Windows WebKit build lacked WebRTC.
+
+**Local validation.** Tests ran on `40a2822` plus the premove changes
+with Windows, Node 24.18.0 and pnpm 10.33.0. Uncached lint, 822 unit tests,
+the build, 176 Chromium browser tests, 81 production preview tests and 11
+friend-room checks passed. The arena checks detected documentation edits
+during the first run and timed out in the sandbox on the second. The
+full unit suite passed serially outside it at unchanged limits.
 Local runs skipped the optional relay and live PeerJS checks. With base
 `/`, the five [premove tests](../apps/web/e2e/premove.spec.ts) passed in
 both Chromium and WebKit. Two focused room cases also passed at `/`,
 including zero guest commands before the turn and one on the turn.
+The local production build of `a075e51` also passed first-turn premoves
+as Blue, Yellow and Green with automatic rotation on.
 
 **CPU exchange choice and five difficulties (2026-12-17, release `298e88f`).**
 The new menu uses Easy (1), Medium (3, quick start), Hard (6), Extra Hard
@@ -1967,12 +1984,10 @@ engineering contracts retain their evidence; deferred features are not commitmen
 
 ## Next actionable tasks
 
-1. **Premoves:** verify local and friend-room play, publish after the checks
-   pass, then confirm the live build and automatic move on li4chess.org.
-2. **Search discovery:** Search Console and Bing Webmaster Tools are registered.
+1. **Search discovery:** Search Console and Bing Webmaster Tools are registered.
    The candidates in the [search growth backlog](growth-backlog.md) are picked by the
    maintainer. No indexing or ranking guarantee is made.
-3. **After L1: maintenance checkpoint.** Focus on bugs and occasional feedback;
+2. **After L1: maintenance checkpoint.** Focus on bugs and occasional feedback;
    no promised feature schedule. Additional hosting work and hosted multiplayer
    remain shelved. The [preserved hosted handoff](m3-hosted-handoff.md) needs a new
    scope decision. Matchmaking/ratings and other ideas have no active task queue.
