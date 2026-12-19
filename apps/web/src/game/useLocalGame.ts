@@ -1,9 +1,9 @@
 import { CPU_POLICIES } from "@li4chess/bot";
 import type { CpuDiagnostics, CpuLevel } from "@li4chess/bot";
 import {
+  ALL_COLORS,
   GameState,
   Move,
-  PieceType,
   PlayerColor,
   SeatConfig,
   createInitialState,
@@ -18,6 +18,7 @@ import type { CpuFailure } from "./cpuClient.js";
 import { saveLocalGame } from "./localSave.js";
 import type { LocalJournal, ResumedGame } from "./localSave.js";
 import { trackFirstMoveEvent } from "./firstMoveAnalytics.js";
+import { useMoveInput } from "./useMoveInput.js";
 
 export interface SeatSetup {
   readonly isCPU: boolean;
@@ -49,7 +50,6 @@ function trackGameStart(state: GameState): boolean {
 
 export function useLocalGame(seats: SeatSetups, resumed?: ResumedGame) {
   const [state, setState] = useState<GameState>(() => resumed?.state ?? createInitialState(toSeatConfig(seats)));
-  const [selectedSquare, setSelectedSquare] = useState<number | null>(null);
   const [replayBusy,setReplayBusy] = useState(false);
   const [replayMessage,setReplayMessage] = useState("");
   const [cpuStatus, setCpuStatus] = useState("");
@@ -98,7 +98,6 @@ export function useLocalGame(seats: SeatSetups, resumed?: ResumedGame) {
     save();
     currentState.current=after;
     setState(after);
-    setSelectedSquare(null);
     if (firstMovePending.current && request.type === "move" && !after.players[request.actor].isCPU) {
       firstMovePending.current = false;
       trackFirstMoveEvent("li4chess_first_legal_move");
@@ -159,34 +158,14 @@ export function useLocalGame(seats: SeatSetups, resumed?: ResumedGame) {
     return cancel;
   }, [state, currentSeat, play, commit, replayBusy, legal]);
 
-  const canMove = !replayBusy && !currentSeat.isCPU && !state.result && state.players[state.turn].kingStatus !== "walking";
-  const movableSquares = useMemo(() => canMove ? new Set(legal.map(m => m.from)) : undefined, [canMove, legal]);
-  const selectSquare = useCallback(
-    (square: number) => {
-      if (busy.current || !movableSquares) return;
-
-      if (selectedSquare === square) {
-        setSelectedSquare(null);
-        return;
-      }
-
-      const candidates = legal.filter((m) => m.from === selectedSquare && m.to === square);
-      // Promotions always auto-resolve to Queen, for every seat (human included).
-      const move = candidates.find((m) => m.promotion === PieceType.Queen) ?? candidates[0];
-      if (move) {
-        play(move);
-        return;
-      }
-
-      setSelectedSquare(movableSquares.has(square) ? square : null);
-    },
-    [legal, play, selectedSquare, movableSquares]
-  );
-
-  const legalTargets = useMemo(() => {
-    if (selectedSquare === null) return new Set<number>();
-    return new Set(legal.filter((m) => m.from === selectedSquare).map((m) => m.to));
-  }, [legal, selectedSquare]);
+  // A shared board belongs to the current mover. Only a single human has
+  // an unambiguous seat while the other players are moving.
+  const humans = ALL_COLORS.filter(color => !state.players[color].isCPU);
+  const soloHuman = humans.length === 1 ? humans[0] : undefined;
+  const input = useMoveInput(state, replayBusy ? undefined : soloHuman ?? state.turn, legal, move => {
+    if (currentState.current === state) play(move);
+  });
+  const clearSelection = input.board.onClearSelection;
 
   const reset = useCallback(() => {
     operation.current++; cancelCpu.current(); busy.current = false; setReplayBusy(false);
@@ -199,9 +178,9 @@ export function useLocalGame(seats: SeatSetups, resumed?: ResumedGame) {
     const initial=createInitialState(toSeatConfig(resetSeats));
     currentState.current=initial;journal.current={ initial,requests:[] };setState(initial);
     save();
-    setSelectedSquare(null);
+    clearSelection();
     firstMovePending.current = trackGameStart(initial);
-  }, [save]);
+  }, [save, clearSelection]);
 
   const resign = useCallback(() => { if (!replayBusy) commit({ type:"resign",actor:currentState.current.turn }); },[commit,replayBusy]);
   const timeout = useCallback(() => { if (!replayBusy) commit({ type:"timeout",actor:currentState.current.turn,clock:{ remainingMs:0 } }); },[commit,replayBusy]);
@@ -236,12 +215,11 @@ export function useLocalGame(seats: SeatSetups, resumed?: ResumedGame) {
       journal.current={ initial:recovered.state,requests:[],sourceReplayHash:recovered.sourceReplayHash };
       firstMovePending.current = false;
       save();
-      setState(recovered.state);setSelectedSquare(null);
+      setState(recovered.state);clearSelection();
       setReplayMessage(recovered.state.result ? "Finished replay loaded." : "Replay verified. Play can continue; exports retain a link to the imported replay.");
     } catch (error) { if (mounted.current && token === operation.current) setReplayMessage(error instanceof Error ? error.message : String(error)); }
     finally { if (mounted.current && token === operation.current) { busy.current = false; setReplayBusy(false); } }
-  },[save]);
+  },[save, clearSelection]);
 
-  const clearSelection = useCallback(() => setSelectedSquare(null), []);
-  return { state, selectedSquare, movableSquares, legalTargets, selectSquare, clearSelection, reset, resign, timeout,claim,exportReplay,importReplay,replayBusy,replayMessage,cpuStatus,cpuDiagnostics,cpuNotice,save,saveMessage,saveFailed };
+  return { state, input, soloHuman, humanCount: humans.length, reset, resign, timeout,claim,exportReplay,importReplay,replayBusy,replayMessage,cpuStatus,cpuDiagnostics,cpuNotice,save,saveMessage,saveFailed };
 }

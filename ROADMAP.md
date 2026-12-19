@@ -1,6 +1,6 @@
 # li4chess roadmap
 
-Last reviewed: 2026-12-17. This is a capability roadmap, not a dated delivery
+Last reviewed: 2026-12-19. This is a capability roadmap, not a dated delivery
 promise. Milestone order and implementation choices are the working plan; the
 product decisions below were confirmed by the maintainer.
 
@@ -44,6 +44,11 @@ Teams/2v2 and other variants remain ideas. The local/CPU Pages release is a
 standalone outcome; no automatic progression to hosted play is planned.
 
 ## Current baseline
+
+**Premoves (2026-12-19).** Solo players and friend-room participants can
+queue one move while waiting. The browser checks it against the position
+when their turn arrives. Local shared-device games keep turn-by-turn input.
+[Controls](README.md#controls-and-saves) · [Validation](docs/project-state.md#current-focus)
 
 **CPU play (2026-12-17, released).** Local games and friend rooms offer
 Easy, Medium, Hard, Extra Hard and Grandmaster. Quick start stays on Medium.

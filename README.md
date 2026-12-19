@@ -30,6 +30,8 @@ quick-start controls.
 - **Follow the action.** Legal-move highlights, check indicators, optional board
   rotation, captured pieces in each player's card, move history and a points
   ledger help you keep track of four armies.
+- **Premove while you wait.** Queue your next move against computers or in a
+  friend room. It plays automatically if it's legal when your turn arrives.
 - **Pick up where you left off.** Games autosave in this browser. Resume from
   setup, or export and import validated replay files for portable backups.
 - **Play comfortably.** A responsive board, keyboard controls, optional
@@ -94,6 +96,15 @@ Click or tap a piece and then a highlighted square, or drag the piece there
 and release. A drop anywhere else returns the piece to its original square.
 With a keyboard, **Tab** enters the board, **arrow keys** navigate,
 **Enter/Space** select or move, and **Escape** clears the selection.
+
+Against three computers or in a friend room, use the same controls during
+someone else's turn to queue **one premove**. Purple marks show the start
+and destination. You can anticipate a
+capture, including a recapture on a threatened piece. Choose another move to
+replace it, or cancel with **Escape**, a right-click on the board or the **×**
+beside the premove. If the piece is taken or the move is illegal on your turn,
+the premove clears. Only played moves enter saves and replays. Local games
+with several human seats accept moves only from the current player.
 
 Each player's card shows the pieces **that player captured**, in their original
 army colors, with duplicate pieces grouped by count. Click the capture area for

@@ -4,7 +4,7 @@ import { Board, PLAYER_COLOR_NAME } from "@li4chess/ui-kit";
 import { useEffect, useRef, useState } from "react";
 import { SeatSetups, useLocalGame } from "../game/useLocalGame.js";
 import type { ResumedGame } from "../game/localSave.js";
-import { BoardDisplaySettings, BoardTools, GameHeader, useBoardDisplay } from "./BoardDisplay.js";
+import { BoardDisplaySettings, BoardHelp, BoardTools, GameHeader, PremoveButton, useBoardDisplay } from "./BoardDisplay.js";
 import { GameHistoryPanel, GameResultPanel, PlayerPanels, TurnStatus, squareLabel } from "./GamePanels.js";
 import { RulesHelp } from "./RulesHelp.js";
 import { Credits } from "./Credits.js";
@@ -14,7 +14,7 @@ const points = (value: number) => Number.isInteger(value) ? String(value) : valu
 
 export function GameScreen({ seats, onRestart, resumed }: { seats: SeatSetups; onRestart: (next?: SeatSetups) => void; resumed?: ResumedGame }) {
   const game = useLocalGame(seats, resumed);
-  const { state, selectedSquare, legalTargets, selectSquare, clearSelection, reset, resign, timeout, claim,
+  const { state, input, soloHuman, humanCount, reset, resign, timeout, claim,
     exportReplay, importReplay, replayBusy, replayMessage, cpuStatus, cpuNotice, save, saveMessage } = game;
   const [watchingFinish, setWatchingFinish] = useState(false);
   const display = useBoardDisplay();
@@ -51,9 +51,6 @@ export function GameScreen({ seats, onRestart, resumed }: { seats: SeatSetups; o
     setActionAnnouncement(parts.join(" "));
   }, [state]);
   const justAffected = ALL_COLORS.filter(color => state.players[color].eliminatedOnTurn === state.turnNumber && ["checkmated", "stalemated"].includes(state.players[color].status));
-  const humanSeats = ALL_COLORS.filter(color => !state.players[color].isCPU);
-  const humanCount = humanSeats.length;
-  const soloHuman = humanCount === 1 ? humanSeats[0] : undefined;
   const humanEliminated = soloHuman !== undefined && state.players[soloHuman].status !== "active";
   const turnStatus = (soloHuman === state.turn && !humanEliminated ? "Your turn · " : "") + PLAYER_COLOR_NAME[state.turn] + " to move";
   useEffect(() => { setWatchingFinish(false); }, [soloHuman, humanEliminated]);
@@ -77,16 +74,13 @@ export function GameScreen({ seats, onRestart, resumed }: { seats: SeatSetups; o
         <div className="turn-banner" data-testid="turn-banner" ref={turnBanner} tabIndex={-1} aria-live="polite" aria-atomic="true">
           {state.result ? <span>{state.result.reason === "abort" ? "Game aborted" : "Game finished"} · Results below</span> :
             <TurnStatus turnNumber={state.turnNumber} status={turnStatus} check={checkedColors.has(state.turn)} />}
-          <span data-testid="cpu-status">{cpuStatus}</span>
+          {input.board.premove ? <PremoveButton input={input} /> : <span data-testid="cpu-status">{cpuStatus}</span>}
           <span className="sr-only" data-testid="action-announcement">{actionAnnouncement}</span>
         </div>
-        <p className={zen ? "sr-only" : "board-help"} role="status">{selectedSquare === null
-          ? "Select a piece, then a marked square. Or drag it there. Arrows navigate. Enter or Space selects."
-          : `${squareLabel(selectedSquare)} selected · ${legalTargets.size} legal destinations. Choose a marked square. Escape clears.`}</p>
+        <BoardHelp input={input} zen={zen} />
         <div className="arena">
-          <div className="board-slot" ref={sizing.boardRef}><Board board={state.board} onSquareClick={selectSquare} onClearSelection={clearSelection}
-            showOwnerLetters={showOwnerLetters} movableSquares={game.movableSquares}
-            selectedSquare={selectedSquare} legalTargets={legalTargets} checkedColors={checkedColors} deadSquares={deadSquares}
+          <div className="board-slot" ref={sizing.boardRef}><Board board={state.board} {...input.board}
+            showOwnerLetters={showOwnerLetters} checkedColors={checkedColors} deadSquares={deadSquares}
             lastMove={lastMove ? { from: lastMove.from, to: lastMove.to } : null} bottomColor={bottomColor} /></div>
           <PlayerPanels state={state} bottomColor={bottomColor} checkedColors={checkedColors} ownSeat={soloHuman} />
         </div>

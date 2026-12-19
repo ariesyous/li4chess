@@ -163,8 +163,12 @@ test("a quiet untimed room uses one-byte pulses and detects silence in either di
     }
     // A channel can stay open while traffic stops. Resume before the guest's
     // hard timeout. A pulse must trigger a fresh status and the missed event.
+    await blue.getByRole("button", { name: "b7 Blue Pawn" }).tap();
+    await blue.getByRole("button", { name: /^d7 empty/ }).tap();
+    await expect(blue.getByRole("button", { name: /Cancel premove/ })).toBeVisible();
     await probes[0].evaluate(p => { p.blocked = true; });
     await expect(blue.getByText("Waiting for the host to reconnect…", { exact: true })).toBeVisible({ timeout: 9000 });
+    await expect(blue.locator("[data-premove]")).toHaveCount(0);
     await makeARedPawnMove(host);
     await probes[0].evaluate(p => { p.blocked = false; });
     await expect(blue.getByTestId("friend-turn")).toContainText("Your turn", { timeout: 7000 });
@@ -324,22 +328,67 @@ test("friend rooms share solo display settings per browser and keep each player'
   } finally { await room.close(); }
 });
 
-test("host and guest can drag from their own perspective only on their turn", async ({ browser, baseURL }) => {
-  const room = await openRoom(browser, baseURL!, 2);
+test("a guest's dragged premove stays private until their turn and goes through the host once", async ({ browser, baseURL }) => {
+  const room = await openRoom(browser, baseURL!, 2, true, "direct", true);
   const [host, guest] = room.pages;
   try {
+    const commands = () => guest.evaluate(() => window.trafficProbe.sent.filter(f => f.kind === "command").length);
     const blue = guest.getByRole("button", { name: "b7 Blue Pawn", exact: true });
     const destination = guest.getByRole("button", { name: /^d7 empty/ });
     await blue.dragTo(destination);
+    await expect(guest.getByRole("button", { name: "Cancel premove b7 to d7" })).toBeVisible();
+    expect(await commands()).toBe(0);
+    await expect(host.locator("[data-premove]")).toHaveCount(0);
     await expect(guest.getByTestId("friend-history").locator("li")).toHaveCount(0);
     await host.getByRole("button", { name: "g2 Red Pawn", exact: true }).dragTo(host.getByRole("button", { name: /^g4 empty/ }));
-    await expect(guest.getByTestId("friend-turn")).toContainText("Your turn");
-    await blue.dragTo(destination);
     for (const page of room.pages) {
       await expect(page.getByTestId("friend-history").locator("li")).toHaveCount(4);
       await expect(page.getByRole("button", { name: /^d7 Blue Pawn/ })).toBeVisible();
+      await expect(page.locator("[data-premove]")).toHaveCount(0);
     }
+    expect(await commands()).toBe(1);
     expect(await exportedHash(guest)).toBe(await exportedHash(host));
+    await move(host, "Red");
+    await expect(guest.getByTestId("friend-turn")).toContainText("Your turn");
+    await guest.getByRole("button", { name: /^b6 Blue Pawn/ }).dragTo(guest.getByRole("button", { name: /^c6 empty/ }));
+    await expect(host.getByRole("button", { name: /^c6 Blue Pawn/ })).toBeVisible();
+  } finally { await room.close(); }
+});
+
+test("a host can anticipate a pawn capture but loses a premove if the piece is taken", async ({ browser, baseURL }) => {
+  const room = await openRoom(browser, baseURL!, 4);
+  const [host, blue, yellow, green] = room.pages;
+  const play = async (page: Page, from: string, to: string) => {
+    await expect(page.getByTestId("friend-turn")).toContainText("Your turn");
+    await page.getByRole("button", { name: new RegExp("^" + from + " ") }).click();
+    await page.getByRole("button", { name: new RegExp("^" + to + " .*legal destination") }).click();
+  };
+  try {
+    await play(host, "d2", "d4");
+    await expect(host.getByTestId("friend-turn")).toContainText("Blue to move");
+    await host.getByLabel("Rotate board to current player").check();
+    await host.getByRole("button", { name: /^d4 Red Pawn/ }).click();
+    await host.getByRole("button", { name: "c5 empty, premove destination" }).click();
+    await play(blue, "b5", "c5");
+    await expect(host.getByRole("button", { name: /^c5 Blue Pawn, queued premove destination/ })).toBeVisible();
+    // Blue can target their own threatened pawn for a recapture, then
+    // change their mind without disturbing Red's independent premove.
+    await blue.getByRole("button", { name: /^b6 Blue Pawn/ }).tap();
+    await blue.getByRole("button", { name: /^c5 Blue Pawn, premove destination/ }).tap();
+    await blue.getByRole("button", { name: "Cancel premove b6 to c5" }).tap();
+    await play(yellow, "j13", "j11");
+    await play(green, "m7", "k7");
+    await expect(host.getByTestId("friend-history").locator("li").nth(4)).toContainText("Pd4xc5");
+    await expect(host.getByTestId("captures-0")).toHaveAccessibleName("Pieces captured by Red: 1");
+    await host.getByRole("button", { name: /^c5 Red Pawn/ }).dragTo(host.getByRole("button", { name: /^c6 empty/ }));
+    await expect(host.getByRole("button", { name: "Cancel premove c5 to c6" })).toBeVisible();
+    await play(blue, "b6", "c5");
+    await expect(host.locator(".board-help")).toContainText("Premove cancelled");
+    await play(yellow, "i13", "i11");
+    await play(green, "m8", "k8");
+    await expect(host.getByTestId("friend-turn")).toContainText("Your turn");
+    await expect(host.getByTestId("friend-history").locator("li")).toHaveCount(8);
+    expect(await exportedHash(blue)).toBe(await exportedHash(host));
   } finally { await room.close(); }
 });
 

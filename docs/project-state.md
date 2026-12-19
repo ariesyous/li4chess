@@ -1,12 +1,36 @@
 # Project state
 
-Last updated: 2026-12-17.
+Last updated: 2026-12-19.
 
 Read with [ROADMAP.md](../ROADMAP.md), [AGENTS.md](../AGENTS.md) and the working
 tree. This file retains current decisions and evidence; Git history preserves
 superseded handoffs.
 
 ## Current focus
+
+**Premoves (2026-12-19, based on `40a2822`).** The maintainer requested
+off-turn input and approved publication after validation. Solo games and
+friend rooms share [board input](../apps/web/src/game/useMoveInput.ts).
+Players can select, tap, drag or use the keyboard to queue one move for
+their own seat, replace it or cancel it. A selection can span other turns.
+Local games with multiple human seats have no single owner of the device,
+so only the current player can move.
+
+The browser checks the queued squares against the current legal moves
+when the turn arrives. Only a legal move reaches the usual local journal
+or room command path. A capture of the moving piece, loss of control,
+room pause, loss of sync or game change clears the queue. No rules,
+clock, save, wire or replay format changed.
+
+**Local validation.** On Windows, Node 24.18.0 and pnpm 10.33.0, uncached
+lint, 822 unit tests, the build, 176 Chromium browser tests, 81 production
+preview tests and 11 friend-room checks passed on this worktree. The arena
+checks detected in-flight documentation edits, then timed out in the
+sandbox. The full unit suite passed serially outside it at unchanged limits.
+Local runs skipped the optional relay and live PeerJS checks. With base
+`/`, the five [premove tests](../apps/web/e2e/premove.spec.ts) passed in
+both Chromium and WebKit. Two focused room cases also passed at `/`,
+including zero guest commands before the turn and one on the turn.
 
 **CPU exchange choice and five difficulties (2026-12-17, release `298e88f`).**
 The new menu uses Easy (1), Medium (3, quick start), Hard (6), Extra Hard
@@ -1943,10 +1967,8 @@ engineering contracts retain their evidence; deferred features are not commitmen
 
 ## Next actionable tasks
 
-1. **Desktop sizing:** let the maintainer test the local working tree at
-   `http://127.0.0.1:5173/li4chess/`, including normal and Zen modes. Use Board
-   display → Fit to window if a previous smaller size is restored. This task
-   explicitly excludes deployment; the changes remain unpublished.
+1. **Premoves:** verify local and friend-room play, publish after the checks
+   pass, then confirm the live build and automatic move on li4chess.org.
 2. **Search discovery:** Search Console and Bing Webmaster Tools are registered.
    The candidates in the [search growth backlog](growth-backlog.md) are picked by the
    maintainer. No indexing or ranking guarantee is made.

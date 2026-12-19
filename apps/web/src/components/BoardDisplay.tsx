@@ -3,6 +3,8 @@ import { PLAYER_COLOR_NAME } from "@li4chess/ui-kit";
 import { useId, useState, type ReactNode } from "react";
 import { BOARD_SIZE_STEP, readOwnerLetters, readZenMode, writeOwnerLetters, writeZenMode } from "../game/displayPrefs.js";
 import { useBoardSize } from "../game/useBoardSize.js";
+import type { useMoveInput } from "../game/useMoveInput.js";
+import { squareLabel } from "./GamePanels.js";
 import { BoardResizer } from "./BoardResizer.js";
 import { Icon } from "./Icon.js";
 
@@ -28,6 +30,35 @@ export function useBoardDisplay() {
 }
 
 type Display = ReturnType<typeof useBoardDisplay>;
+type MoveInput = ReturnType<typeof useMoveInput>;
+
+export function PremoveButton({ input }: { input: MoveInput }) {
+  const { premove, onClearSelection } = input.board;
+  if (!premove) return null;
+  const from = squareLabel(premove.from), to = squareLabel(premove.to);
+  return <button type="button" className="premove-button" onClick={onClearSelection}
+    aria-label={`Cancel premove ${from} to ${to}`} title="Cancel premove (Escape)">
+    <span>Premove</span> {`${from} → ${to}`} <strong aria-hidden="true">×</strong>
+  </button>;
+}
+
+export function BoardHelp({ input, zen, seat }: { input: MoveInput; zen: boolean; seat?: PlayerColor }) {
+  const { selectedSquare, legalTargets, premove, premoving } = input.board;
+  let text = seat === undefined
+    ? "Select a piece, then a marked square. Or drag it there. Arrows navigate. Enter or Space selects."
+    : `You play ${PLAYER_COLOR_NAME[seat]}. Select a piece, then a marked square. Or drag it there.`;
+  if (premove) {
+    text = `Premove ${squareLabel(premove.from)} → ${squareLabel(premove.to)} queued. Plays if legal. Press Escape or tap × to cancel.`;
+  } else if (selectedSquare !== null) {
+    const kind = premoving ? "premove" : "legal";
+    text = `${squareLabel(selectedSquare)} selected · ${legalTargets.size} ${kind} destinations. Choose a marked square. Escape clears.`;
+  } else if (input.premoveInvalid) {
+    text = "Premove cancelled. The position changed. Choose another move.";
+  } else if (premoving) {
+    text = "While you wait, select or drag a piece to premove. It plays on your turn if legal.";
+  }
+  return <p className={zen ? "sr-only" : "board-help"} role="status">{text}</p>;
+}
 
 export function GameHeader({ display, context, onSetup, children }: {
   display: Display; context: string; onSetup?: () => void; children: ReactNode;
