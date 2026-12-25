@@ -8,10 +8,21 @@ superseded handoffs.
 
 ## Current focus
 
-**Plain move marks (2026-12-25, not yet released).** The maintainer disliked the
+**Plain move marks (2026-12-25, release `c7ec1a9`).** The maintainer disliked the
 colored box around the piece that had moved. Each opponent's latest move now uses
 flat square tints in that player's color, with no outlines, and the newest move is
 back to its original yellow-green alone. Which moves are marked did not change.
+
+[PR #52](https://github.com/ariesyous/li4chess/pull/52) merged as
+[`c7ec1a9`](https://github.com/ariesyous/li4chess/commit/c7ec1a9d731d752559ffc9f69c62d0e603f061ee),
+and [GitHub Pages](https://github.com/ariesyous/li4chess/actions/runs/51742120696)
+published it. [CI on the PR](https://github.com/ariesyous/li4chess/actions/runs/51740350031)
+passed, including 196 browser tests and 101 production preview tests. On
+[li4chess.org](https://li4chess.org/), six-round CPU games in Chromium and WebKit
+showed flat tints with no outlines. In the full local run, one browser test failed:
+the rematch test in [solo-flow](../apps/web/e2e/solo-flow.spec.ts) waits five
+seconds for an Extra Hard CPU that may search for five. It then passed six of six
+alone and passed in CI.
 
 **Friend-room analytics (2026-12-24, release `e03692e`).** The maintainer asked to see
 how many people click **Play with friends** and start games with friends, and
