@@ -2,8 +2,11 @@ import { BOARD_SIZE, Piece, PieceType, PlayerColor, isOnBoard, squareOf, localTo
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { Piece as PieceImage } from "./Piece.js";
-import { PLAYER_COLOR_HEX } from "./theme.js";
+import { PLAYER_COLOR_HEX, PLAYER_COLOR_NAME } from "./theme.js";
 import { usePieceDrag } from "./usePieceDrag.js";
+
+/** One end of a player's latest move, drawn in that player's color. */
+export interface MoveMark { readonly owner: PlayerColor; readonly end: "from" | "to" }
 
 export interface BoardProps {
   /** Optional visual owner initials; accessible square names always retain ownership. */
@@ -24,6 +27,8 @@ export interface BoardProps {
   /** Per-square passive appearance, including dead armies with a live King. */
   readonly deadSquares?: ReadonlySet<number>;
   readonly lastMove?: { readonly from: number; readonly to: number } | null;
+  /** Latest moves to keep in view after other players have moved, chosen by the application. */
+  readonly moveMarks?: ReadonlyMap<number, MoveMark>;
   /** Which color's side renders at the bottom of the screen. Defaults to Red (the board's "natural" orientation). */
   readonly bottomColor?: PlayerColor;
 }
@@ -37,7 +42,7 @@ const PIECE_NAMES = { P: "Pawn", N: "Knight", B: "Bishop", R: "Rook", Q: "Queen"
 export function Board(props: BoardProps) {
   const {
     showOwnerLetters = true, board, onSquareClick, onClearSelection, selectedSquare = null,
-    movableSquares, legalTargets, premoving, premove, checkedColors, deadColors, deadSquares, lastMove,
+    movableSquares, legalTargets, premoving, premove, checkedColors, deadColors, deadSquares, lastMove, moveMarks,
     bottomColor = PlayerColor.Red,
   } = props;
   const drag = usePieceDrag(props);
@@ -92,6 +97,7 @@ export function Board(props: BoardProps) {
       const isLastMove = lastMove?.from === square || lastMove?.to === square;
       // Tint the original square so the checkerboard stays visible; emphasize the destination.
       const lastMoveTint = lastMove?.to === square ? "rgba(155, 199, 0, 0.5)" : "rgba(155, 199, 0, 0.3)";
+      const mark = moveMarks?.get(square);
       const isDark = (file + rank) % 2 === 0;
       const isCheckedKingSquare =
         !isDead && piece?.type === PieceType.King && checkedColors?.has(piece.owner) === true;
@@ -103,15 +109,17 @@ export function Board(props: BoardProps) {
           data-square={square}
           data-premove={queued}
           data-premove-target={premoving && isTarget ? "" : undefined}
+          data-move-mark={mark?.end}
           data-movable={onSquareClick && movableSquares?.has(square) ? "" : undefined}
           className="board-square"
           tabIndex={focused === square ? 0 : -1}
           aria-pressed={isSelected}
-          aria-label={`${String.fromCharCode(97 + file)}${rank + 1}${piece ? ` ${isDead ? "dead " : ""}${PlayerColor[piece.owner]} ${PIECE_NAMES[piece.type]}` : " empty"}${isTarget ? targetLabel : ""}${queued === "from" ? ", premove start" : queued === "to" ? ", queued premove destination" : ""}${isCheckedKingSquare ? ", in check" : ""}${isLastMove ? ", last move" : ""}`}
+          aria-label={`${String.fromCharCode(97 + file)}${rank + 1}${piece ? ` ${isDead ? "dead " : ""}${PlayerColor[piece.owner]} ${PIECE_NAMES[piece.type]}` : " empty"}${isTarget ? targetLabel : ""}${queued === "from" ? ", premove start" : queued === "to" ? ", queued premove destination" : ""}${isCheckedKingSquare ? ", in check" : ""}${isLastMove ? ", last move" : mark ? `, ${PLAYER_COLOR_NAME[mark.owner]}'s latest move` : ""}`}
           onFocus={() => setFocused(square)}
           onKeyDown={event => navigate(event, square)}
           onClick={() => onSquareClick?.(square)}
           style={{
+            ...(mark && { "--mark-color": PLAYER_COLOR_HEX[mark.owner], "--mark-tint": PLAYER_COLOR_HEX[mark.owner] + "80" }),
             width: "100%",
             height: "100%",
             minWidth: 0,
@@ -153,6 +161,7 @@ export function Board(props: BoardProps) {
           {preview && <span className="premove-preview" aria-hidden="true">
             <PieceImage type={preview.type} color={PLAYER_COLOR_HEX[preview.owner]} />
           </span>}
+          {!piece && mark && showOwnerLetters && <small aria-hidden="true" className="piece-owner">{PlayerColor[mark.owner][0]}</small>}
           {piece && (showOwnerLetters || isDead) && <small aria-hidden="true" className="piece-owner">{showOwnerLetters ? PlayerColor[piece.owner][0] : ""}{isDead ? "×" : ""}</small>}
         </button>
       );

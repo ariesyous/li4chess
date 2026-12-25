@@ -70,18 +70,32 @@ the player changes it. The names describe presets and carry no Elo rating.
 | Grandmaster | 10 |
 
 The initial host watchdog is five seconds plus the native tier's time allowance;
-native retry uses two seconds plus that allowance. These cover loading and search.
+native retry uses two seconds plus that allowance. These cover Worker startup,
+engine setup and search. They do not cover the asset download, which belongs to the page.
 All computation, including native retries, shares a ten-second host deadline
 from the first search-start notification. The deadline terminates outstanding
-Workers and uses current-legal-list recovery if no result arrives. Asset loading
+Workers and uses current-legal-list recovery if no result arrives. Engine setup
 and the existing 400 ms move pacing are separate from thinking time. Native
 retries and in-Worker fallback receive only the remaining allowance.
 The WASM adapter estimates time from node throughput and can overrun its soft
 limit; Worker termination provides the hard recovery boundary. At level 10 the
 soft limit is 9,750 ms, including the review reserve and leaving 250 ms
 to publish a result before termination.
-Asset loading completes before the search-start notification. HTTP caching can
-reuse the immutable hashed asset URLs across fresh Workers.
+Engine setup completes before the search-start notification.
+
+The [page loader](../../apps/web/src/game/engineLoader.ts) downloads the three
+assets once, when a game or hosted friend room with a CPU seat opens. It checks
+their hashes, keeps the bytes in memory and copies them to each fresh Worker. Ending
+a turn cannot interrupt the download, and play does not depend on HTTP caching.
+CPU turns wait at most three seconds in total, counted from the start of the
+first download. After that they use native search and record
+`engine-asset-loading` until the files are ready. A failed download or hash check
+records its own reason, and a CPU turn at least 30 seconds later tries again in
+the background.
+
+Before this change each Worker fetched the assets itself. On a connection too slow
+to finish within the watchdog, every CPU turn restarted the download, waited over
+five seconds and then used native search.
 
 | Level | Tetrarch node cap | Maximum depth | Turn search allowance |
 | --- | ---: | ---: | ---: |
@@ -124,7 +138,8 @@ runtime hashes and C/bridge/build-script input hashes. Every web build checks
 those and the vendor manifest. Normal installs/builds need Node/pnpm only.
 Regeneration requires the [documented SDK setup](../../packages/tetrarch-engine/README.md)
 and `pnpm --filter @li4chess/tetrarch-engine build:browser`.
-The worker checks SHA-256 for fetched WASM, parameters and NNUE before use.
+The page checks SHA-256 for fetched WASM, parameters and NNUE before use.
+It does not instantiate or run the WASM.
 Pinned MIT notices remain in the existing third-party notices.
 
 ## Verification and limits

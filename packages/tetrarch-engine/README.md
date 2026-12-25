@@ -50,6 +50,7 @@ Emscripten or run this campaign; unit tests mock the worker failure boundary.
 - `.generated` holds ignored Node research WASM/ES-module output. `runtime` holds
   the pinned browser build, shipped through Vite's hashed asset URLs along with
   the vendor parameters/network. The browser export must run inside a Worker.
+  The assets export only fetches and verifies files, so a page can share them.
   Normal web builds verify runtime/input hashes and require no C compiler.
   Regenerate browser files with `pnpm --filter @li4chess/tetrarch-engine build:browser`
   using the same Emscripten setup below.

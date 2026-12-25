@@ -6,6 +6,7 @@ import { CLOCK_CORRECTION_MS, projectClocks } from "./clocks.js";
 import { scheduleComputer } from "./cpu.js";
 import { createIdentity, guestToken, prove, randomToken, verifyHost } from "./identity.js";
 import { History, type RecordEntry } from "./history.js";
+import { preloadEngine } from "../game/engineLoader.js";
 import { FriendHost, HOST_KEY, SaveFailure, SLEEP_GAP_MS, write } from "./host.js";
 import { FriendIce } from "./ice.js";
 import { applyStatusUpdate, decode, encode, encodeStatus, ROOM_ID, validCommand, VERSION, type Command, type Intention, type Message, type Preset, type ReceivedMessage, type Start, type Status } from "./protocol.js";
@@ -436,6 +437,7 @@ export class FriendSession {
   private scheduleCpu() {
     const h = this.host?.history;
     const player = h?.game.players[h.game.turn];
+    if (h && !h.game.result && Object.values(h.game.players).some(p => p.isCPU)) preloadEngine();
     const needed = h && player && !h.game.result && !this.host!.paused && !this.fault &&
       (player.isCPU || player.kingStatus === "walking");
     const head = needed ? h.hash : "";

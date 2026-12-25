@@ -35,6 +35,61 @@ loaded with the live site's injected tags and uploads intercepted: Zaraz, Clarit
 and RUM ran without policy errors, and Zaraz read an address without the invite.
 Live GA4 receipt awaits deployment.
 
+**Following play and slow connections (2026-12-24, release `262c28d`).** An
+experience review found three defects. The maintainer asked for those fixes plus
+opponent move marks, without animation or sounds.
+
+- **Engine download.** Each CPU turn's Worker fetched the engine files itself, and
+  the watchdog ended it after about 5.25 seconds on Medium. On a slow connection
+  the network file never finished, so every turn waited and then used native
+  search. The [page now downloads the files once](engine/tetrarch-browser-default.md#resource-limits)
+  and copies them to each Worker.
+- **Solo side.** A solo Blue, Yellow or Green player saw the board from Red's side.
+  Their own side now starts at the bottom, as in friend rooms.
+- **History.** Move history, points and game events stayed at the first entry.
+  They now follow the newest one unless the player has scrolled back.
+- **Opponent marks.** [Both ends](../apps/web/src/game/moveMarks.ts) of each
+  opponent's latest move stay marked, in solo games and friend rooms.
+
+No rules, bot search, clock, save, wire or replay format changed.
+
+**Measured effect.** Local production builds, Medium CPUs, a phone-sized Chromium
+page and a server limited to 1.6 Mbps. Before (`7cb262f`), a full round took about
+18 seconds every time and the network file was aborted on every CPU turn. After, the
+first round took 4.8 seconds and the next six about 2 seconds each, with one
+completed download. Without the limit a round stays at about 1.8 seconds.
+This is one run on one machine.
+
+**Live verification.** [PR #50](https://github.com/ariesyous/li4chess/pull/50)
+merged as [`262c28d`](https://github.com/ariesyous/li4chess/commit/262c28d333e92eeecb09deb9cd7e46924ee1b938),
+and [GitHub Pages](https://github.com/ariesyous/li4chess/actions/runs/51715991069)
+published it. [CI on the PR](https://github.com/ariesyous/li4chess/actions/runs/51714306877)
+passed lint, the build, 832 unit tests, 182 browser tests and 87 production preview
+tests. Eleven friend-room checks passed on the project path and 12, including the
+local TURN relay, on the custom-domain path. CI skipped live PeerJS Cloud.
+
+On [li4chess.org](https://li4chess.org/), fresh Chromium 141 and WebKit 26 sessions
+confirmed that revision and played six rounds against Medium CPUs. Each engine file
+downloaded once, Tetrarch chose moves, every opponent's latest move was marked and
+the history stayed at the newest entry. A solo Blue game started with Blue at the
+bottom, and no page errors occurred. The room page served the same revision; no live
+friend game or slow connection was tested there.
+
+**Local validation.** Tests ran on `7cb262f` plus these changes with
+Windows, Node 24.18.0 and pnpm 10.33.0. Lint, the build, 182 Chromium browser
+tests, 87 production preview tests and 11 friend-room checks passed. The browser
+suite ran as three parallel shards. With base `/`, 17 focused Chromium tests and
+the 11 friend-room checks passed. WebKit passed 11 of 12 focused tests there; the
+other needs Chromium's CPU throttling. The optional relay and live PeerJS checks
+were skipped.
+
+All 832 unit tests passed, but not in one run. In two full runs, one and then two
+[arena tests](../packages/arena/test/arena.test.ts) exceeded their five-second
+limit. The arena package then passed alone at unchanged limits. Those tests hash
+every repository file around each game, which took 1.1–1.2 seconds on a quiet
+machine and up to 32 seconds under other load. `FFA-END-08` took 6.7 seconds even in the
+passing run, so it can still time out here.
+
 **Premoves (2026-12-19, release `a075e51`).** The maintainer requested
 off-turn input and approved publication after validation. Solo games and
 friend rooms share [board input](../apps/web/src/game/useMoveInput.ts).

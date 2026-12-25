@@ -45,6 +45,12 @@ standalone outcome; no automatic progression to hosted play is planned.
 
 ## Current baseline
 
+**Following play (2026-12-24, released).** Each opponent's latest move
+stays marked in that player's color, solo players see the board from their own
+side, and move history follows the newest entry. The CPU engine downloads once
+per page load, so slow connections no longer delay every computer turn.
+[Changes and validation](docs/project-state.md#current-focus)
+
 **Premoves (2026-12-19, released).** Solo players and friend-room participants can
 queue one move while waiting. The browser checks it against the position
 when their turn arrives. Local shared-device games keep turn-by-turn input.
