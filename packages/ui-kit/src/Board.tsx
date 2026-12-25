@@ -96,8 +96,10 @@ export function Board(props: BoardProps) {
       const preview = premove?.to === square && !piece ? board[premove.from] : null;
       const isLastMove = lastMove?.from === square || lastMove?.to === square;
       // Tint the original square so the checkerboard stays visible; emphasize the destination.
-      const lastMoveTint = lastMove?.to === square ? "rgba(155, 199, 0, 0.5)" : "rgba(155, 199, 0, 0.3)";
       const mark = moveMarks?.get(square);
+      // Flat tints only, a little stronger where the piece landed. The newest move keeps its own color.
+      const moveTint = isLastMove ? lastMove?.to === square ? "rgba(155, 199, 0, 0.5)" : "rgba(155, 199, 0, 0.3)"
+        : mark && PLAYER_COLOR_HEX[mark.owner] + (mark.end === "to" ? "99" : "66");
       const isDark = (file + rank) % 2 === 0;
       const isCheckedKingSquare =
         !isDead && piece?.type === PieceType.King && checkedColors?.has(piece.owner) === true;
@@ -119,7 +121,6 @@ export function Board(props: BoardProps) {
           onKeyDown={event => navigate(event, square)}
           onClick={() => onSquareClick?.(square)}
           style={{
-            ...(mark && { "--mark-color": PLAYER_COLOR_HEX[mark.owner], "--mark-tint": PLAYER_COLOR_HEX[mark.owner] + "80" }),
             width: "100%",
             height: "100%",
             minWidth: 0,
@@ -136,7 +137,7 @@ export function Board(props: BoardProps) {
               : isDark
                 ? "#b58863"
                 : "#f0d9b5",
-            backgroundImage: isLastMove && !isSelected ? `linear-gradient(${lastMoveTint}, ${lastMoveTint})` : undefined,
+            backgroundImage: moveTint && !isSelected ? `linear-gradient(${moveTint}, ${moveTint})` : undefined,
             boxShadow: isCheckedKingSquare ? "inset 0 0 0 3px #b82020, inset 0 0 18px 5px #e54040" : undefined,
             outline: "none",
             outlineOffset: "-3px",

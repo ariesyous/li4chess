@@ -68,10 +68,6 @@ html:has(.local-game) { scrollbar-gutter: stable; }
   content: ""; position: absolute; inset: 0; border: 2px solid #55248d; background: #803bc828; pointer-events: none;
 }
 .board-square[data-premove="to"]::after { border-style: dashed; background: #803bc840; }
-/* An opponent's latest move, in that player's color. The dark edge keeps each color
-   visible on both square shades. Check highlighting is inline and takes priority. */
-.board-square[data-move-mark="to"] { box-shadow: inset 0 0 0 clamp(2px, .55cqw, 4px) var(--mark-color), inset 0 0 0 clamp(3px, .7cqw, 5px) #292621b3; }
-.board-square[data-move-mark="from"] { box-shadow: inset 0 0 0 clamp(1px, .3cqw, 2px) #292621b3, inset 0 0 0 99px var(--mark-tint); }
 .premove-preview { position: absolute; inset: 0; display: grid; place-items: center; opacity: .5; pointer-events: none; }
 .piece-owner { position: absolute; left: 1px; top: 1px; color: #302c27; background: #fff9eddf; border-radius: 1px; font: 700 clamp(7px, .65vw, 9px)/1 Arial, sans-serif; padding: 1px; pointer-events: none; }
 .player-panel { position: relative; border-left: 4px solid var(--seat-color); border-radius: 3px; background: #faf9f7; padding: 8px 10px; display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; font-size: 12px; align-content: center; box-shadow: 0 1px 2px #29262116; }

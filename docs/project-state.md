@@ -1,12 +1,17 @@
 # Project state
 
-Last updated: 2026-12-24.
+Last updated: 2026-12-25.
 
 Read with [ROADMAP.md](../ROADMAP.md), [AGENTS.md](../AGENTS.md) and the working
 tree. This file retains current decisions and evidence; Git history preserves
 superseded handoffs.
 
 ## Current focus
+
+**Plain move marks (2026-12-25, not yet released).** The maintainer disliked the
+colored box around the piece that had moved. Each opponent's latest move now uses
+flat square tints in that player's color, with no outlines, and the newest move is
+back to its original yellow-green alone. Which moves are marked did not change.
 
 **Friend-room analytics (2026-12-24, release `e03692e`).** The maintainer asked to see
 how many people click **Play with friends** and start games with friends, and

@@ -27,8 +27,13 @@ test("each opponent's latest move stays marked in that player's color", async ({
   await expect(square(page, "e14")).toHaveAccessibleName("e14 empty, Yellow's latest move");
   await expect(square(page, "f12")).toHaveAccessibleName("f12 Yellow Knight, Yellow's latest move");
   await expect(square(page, "l6")).toHaveAccessibleName("l6 Green Knight, last move");
-  for (const [name, color] of [["c6", "rgb(109, 168, 227)"], ["f12", "rgb(244, 207, 82)"], ["l6", "rgb(114, 187, 131)"]] as const)
-    expect(await square(page, name).evaluate(element => getComputedStyle(element).boxShadow)).toContain(color);
+  // Flat tints without outlines. The newest move keeps its own yellow-green.
+  for (const [name, color] of [["a5", "109, 168, 227"], ["c6", "109, 168, 227"], ["e14", "244, 207, 82"], ["f12", "244, 207, 82"],
+    ["n5", "155, 199, 0"], ["l6", "155, 199, 0"]] as const) {
+    const style = await square(page, name).evaluate(element => { const { backgroundImage, boxShadow } = getComputedStyle(element); return { backgroundImage, boxShadow }; });
+    expect(style.backgroundImage).toContain(color);
+    expect(style.boxShadow).toBe("none");
+  }
   // The marks belong to whoever is about to move, so Blue sees Red's reply instead of its own move.
   await play(page, [["g2", "g3"]]);
   await expect(square(page, "c6")).toHaveAccessibleName("c6 Blue Knight");
