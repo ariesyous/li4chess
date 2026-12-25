@@ -281,7 +281,11 @@ starting square, the opening moves, the 5 + 20 and 5 + 5 multi-check example and
 CPU level table against the engine and bot sources. The teams and history pages cite
 Chess.com and Wikipedia pages read on 2026-12-13; exact Chess.com launch dates were
 left out because the sources disagree. The maintainer dropped P3 (PWA/offline) on
-2026-12-13, so nothing PWA-related was added. Nothing was pushed or deployed.
+2026-12-13, so nothing PWA-related was added.
+[PR #49](https://github.com/ariesyous/li4chess/pull/49) is open and not deployed.
+On 2026-12-24 it was brought up to date with `main`, and the computer guide moved from
+ten numbered levels to the five named difficulties. Its test now reads those names
+from the menu.
 
 Validation on Windows, Node 24.18.0, pnpm 10.33.0: `pnpm lint`, `pnpm test` (89 web
 unit tests), `pnpm build`, the full Chromium suite (184 passed) and the production

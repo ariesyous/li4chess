@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   ALL_COLORS, PieceType, PlayerColor, VALID_SQUARES, applyMoveRequest, captureValue, claimWin, legalMoves, localSquare,
 } from "@li4chess/engine";
-import { CPU_POLICIES } from "@li4chess/bot";
+import { CPU_POLICIES, type CpuLevel } from "@li4chess/bot";
+import { difficultyName } from "../src/components/CpuDifficultySelect.js";
 import {
   afterCapture, afterRecapture, armyLayout, beforeCapture, beforeTripleCheck, coordinates, openingIdeas, openingRoundOne,
   openingRoundTwo, playOpening, promotionTo, queenAndKingSquares, startingBoard, teachingPosition, tripleCheckFrom, tripleCheckTo,
@@ -133,17 +134,20 @@ describe("published guide examples", () => {
 });
 
 describe("computer level table in the play-against-computer guide", () => {
-  it("matches the browser engine limits and the in-game level names", () => {
-    const page = guide("play-four-player-chess-against-computer");
-    const rows = [...page.matchAll(/<tr><th scope="row">(\d+)<\/th><td>([^<]+)<\/td><td>([^<]+)<\/td><td>([^<]+)<\/td><td>(\d+)<\/td><\/tr>/g)];
-    expect(rows).toHaveLength(10);
+  const page = guide("play-four-player-chess-against-computer");
+  // Unlisted tiers from older games show as "Level N"; the rest are the menu, in order.
+  const menu = ([1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const satisfies readonly CpuLevel[])
+    .filter(level => difficultyName(level) !== `Level ${level}`);
+
+  it("matches the difficulty menu and the browser engine limits", () => {
     const time = (ms: number | null) => ms! >= 1000 ? `${ms! / 1000} s` : `${ms} ms`;
-    for (const [, level, name, thinking, nodes, depth] of rows) {
-      const key = Number(level) as keyof typeof HYBRID_POLICIES;
-      expect(name).toBe(CPU_POLICIES[key].label);
-      expect(thinking).toBe(time(CPU_POLICIES[key].timeMs));
-      expect(nodes).toBe(HYBRID_POLICIES[key].nodeBudget.toLocaleString("en-US"));
-      expect(Number(depth)).toBe(HYBRID_POLICIES[key].maxDepth);
-    }
+    const rows = [...page.matchAll(/<tr><th scope="row">([^<]+)<\/th><td>([^<]+)<\/td><td>([^<]+)<\/td><td>(\d+)<\/td><\/tr>/g)];
+    expect(rows.map(row => row.slice(1))).toEqual(menu.map(level => [difficultyName(level), time(CPU_POLICIES[level].timeMs),
+      HYBRID_POLICIES[level].nodeBudget.toLocaleString("en-US"), String(HYBRID_POLICIES[level].maxDepth)]));
+  });
+
+  it("names the default and never refers to numbered levels", () => {
+    expect(visibleText(page)).toContain(`three ${difficultyName()} computers`);
+    expect(page).not.toMatch(/\blevels?[ -]\d|\b10 (computer )?levels|1 to 10|1-10|ten (difficulty )?levels/i);
   });
 });
