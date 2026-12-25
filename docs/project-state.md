@@ -302,8 +302,7 @@ The dev server checks only that the static copy matches, since Vite injects
 CSS there from the delayed module. Friend-room suites, WebKit and physical
 devices were not run.
 
-**Search content pages (2026-12-13, unreleased, branch `claude/search-backlog-content`
-on top of the search/SEO changes).** Backlog items C1 to C8 are implemented as seven
+**Search content pages (written 2026-12-13, released 2026-12-24 as `713c374`).** Backlog items C1 to C8 are implemented as seven
 static guides under `apps/web/learn/` (board setup, playing against the computer,
 rules quick reference, teams versus free-for-all, openings, scoring, history), each
 with Article and breadcrumb data, a sitemap entry and links from the homepage, About
@@ -316,10 +315,20 @@ CPU level table against the engine and bot sources. The teams and history pages 
 Chess.com and Wikipedia pages read on 2026-12-13; exact Chess.com launch dates were
 left out because the sources disagree. The maintainer dropped P3 (PWA/offline) on
 2026-12-13, so nothing PWA-related was added.
-[PR #49](https://github.com/ariesyous/li4chess/pull/49) is open and not deployed.
-On 2026-12-24 it was brought up to date with `main`, and the computer guide moved from
-ten numbered levels to the five named difficulties. Its test now reads those names
-from the menu.
+On 2026-12-24 the branch was brought up to date with `main`, and the computer guide
+moved from ten numbered levels to the five named difficulties. Its test now reads
+those names from the menu.
+
+**Live verification (2026-12-24).** [PR #49](https://github.com/ariesyous/li4chess/pull/49)
+merged as [`713c374`](https://github.com/ariesyous/li4chess/commit/713c3746fa06c123b5ba7838d2e11aedbe9ae451),
+and [GitHub Pages](https://github.com/ariesyous/li4chess/actions/runs/51726080325)
+published it. [CI on the PR](https://github.com/ariesyous/li4chess/actions/runs/51724481551)
+passed lint, the build, 838 unit tests, 196 browser tests and 101 production preview
+tests. Eleven friend-room checks passed on the project path and 12 on the
+custom-domain path. On [li4chess.org](https://li4chess.org/), all seven guides loaded
+at phone width in Chromium with working internal links and sitemap entries. Six-round
+CPU games also passed there in Chromium and WebKit. Search results may take
+time to change; no effect has been measured.
 
 Validation on Windows, Node 24.18.0, pnpm 10.33.0: `pnpm lint`, `pnpm test` (89 web
 unit tests), `pnpm build`, the full Chromium suite (184 passed) and the production

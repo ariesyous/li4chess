@@ -42,15 +42,15 @@ Search Console queries that show demand (impressions, average position):
 - GA4 receives `li4chess_game_started` and `li4chess_first_legal_move` through Zaraz.
 - Bing Webmaster Tools registration (by the maintainer).
 
-## Done: search content (2026-12-13, unreleased)
+## Done: search content (written 2026-12-13, released 2026-12-24)
 
 C1 to C8 are written, listed in the sitemap and linked from the homepage, About and
 the existing guides: `learn/four-player-chess-board-setup/`,
 `learn/play-four-player-chess-against-computer/`, `learn/four-player-chess-rules/`,
 `learn/four-player-chess-teams-vs-free-for-all/`, `learn/four-player-chess-openings/`,
 `learn/four-player-chess-scoring/` and `learn/history-of-four-player-chess/`. C6 is a
-homepage section plus a how-to FAQ answer. Search Console impressions for these pages
-cannot exist before deployment, so none of them has evidence of effect yet. Opening
+homepage section plus a how-to FAQ answer. The pages went live on 2026-12-24, so none
+of them has Search Console evidence of effect yet. Opening
 traps (in C5's original scope) were not written: the page gives only practical first
 moves. P3 was dropped by the maintainer on 2026-12-13 (not needed).
 
