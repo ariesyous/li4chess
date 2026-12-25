@@ -116,9 +116,9 @@ beside the premove. If the piece is taken or the move is illegal on your turn,
 the premove clears. Only played moves enter saves and replays. Local games
 with several human seats accept moves only from the current player.
 
-A solid frame in an opponent's color marks where their latest move ended, and a
-tinted square marks where it started. The newest move on the board also keeps its
-yellow-green highlight. Piece-owner letters label the starting squares too. On a
+The squares where each opponent's latest move started and ended are tinted in that
+player's color, a little stronger where the piece landed. The newest move on the
+board is yellow-green instead. Piece-owner letters label the starting squares too. On a
 shared device the marks show everyone except the player to move. An army that can
 no longer move has no marks.
 
