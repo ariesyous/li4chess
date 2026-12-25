@@ -27,9 +27,10 @@ quick-start controls.
   the bot tries to minimize its biggest immediate loss. li4chess validates
   moves and determines all rules and results. Older games keep their original
   difficulty settings on resume, replay import and rematch.
-- **Follow the action.** Legal-move highlights, check indicators, optional board
-  rotation, captured pieces in each player's card, move history and a points
-  ledger help you keep track of four armies.
+- **Follow the action.** Each opponent's latest move stays marked in that player's
+  color. Legal-move highlights, check indicators, optional board rotation,
+  captured pieces in each player's card, move history and a points ledger help
+  you keep track of four armies.
 - **Premove while you wait.** Queue your next move against computers or in a
   friend room. It plays automatically if it's legal when your turn arrives.
 - **Pick up where you left off.** Games autosave in this browser. Resume from
@@ -105,6 +106,17 @@ replace it, or cancel with **Escape**, a right-click on the board or the **×**
 beside the premove. If the piece is taken or the move is illegal on your turn,
 the premove clears. Only played moves enter saves and replays. Local games
 with several human seats accept moves only from the current player.
+
+A solid frame in an opponent's color marks where their latest move ended, and a
+tinted square marks where it started. The newest move on the board also keeps its
+yellow-green highlight. Piece-owner letters label the starting squares too. On a
+shared device the marks show everyone except the player to move. An army that can
+no longer move has no marks.
+
+A solo player's own side starts at the bottom, whichever color they choose. Local
+games with several human seats, or none, start from Red's side. Move history and
+points follow the latest entry until you scroll back; return to the end to follow
+again.
 
 Each player's card shows the pieces **that player captured**, in their original
 army colors, with duplicate pieces grouped by count. Click the capture area for

@@ -2,6 +2,7 @@ import { sameIdentity, validResponse, validStarted } from "./cpuContract.js";
 import type { CpuRequest, CpuResponse } from "./cpuContract.js";
 import { HYBRID_POLICIES } from "./hybridPolicy.js";
 import { MAX_CPU_THINK_MS } from "@li4chess/bot";
+import { engineForTurn } from "./engineLoader.js";
 
 export type CpuFailure = "initialization" | "crash" | "message" | "malformed" | "watchdog";
 export interface WorkerPort {
@@ -15,7 +16,7 @@ export type WorkerFactory = () => WorkerPort;
 
 /** One request, one completion, one Worker lifetime. Cancellation never recovers. */
 export function requestCpu(request: CpuRequest, complete: (result: CpuResponse | null, failure?: CpuFailure) => void,
-  factory: WorkerFactory = () => new Worker(new URL("./cpu.worker.ts", import.meta.url), { type: "module" }),
+  factory: WorkerFactory,
   watchdogMs = (request.budget.timeMs ?? 1000) + 2000,
   started: () => void = () => {}): () => void {
   let worker: WorkerPort | undefined;
@@ -57,9 +58,25 @@ export function requestCpu(request: CpuRequest, complete: (result: CpuResponse |
   return cancel;
 }
 
+/** Search one browser CPU turn with the engine files the page holds, or natively while they download. */
+export function requestCpuMove(request: CpuRequest, complete: (result: CpuResponse | null, failure?: CpuFailure) => void,
+  started: () => void = () => {}): () => void {
+  let cancelled = false;
+  let stop = () => {};
+  void engineForTurn().then(engine => {
+    if (cancelled) return;
+    stop = requestHybridCpu(request, complete, () => {
+      const worker = new Worker(new URL("./cpu.worker.ts", import.meta.url), { type: "module" });
+      worker.postMessage(engine);
+      return worker;
+    }, undefined, started);
+  });
+  return () => { cancelled = true; stop(); };
+}
+
 /** Hybrid is the default. Retry a failed worker with isolated native search; cancellation never retries. */
 export function requestHybridCpu(request: CpuRequest, complete: (result: CpuResponse | null, failure?: CpuFailure) => void,
-  factory?: WorkerFactory, watchdogMs = (request.budget.timeMs ?? 1000) + 5000,
+  factory: WorkerFactory, watchdogMs = (request.budget.timeMs ?? 1000) + 5000,
   started: () => void = () => {},
   nativeFactory: WorkerFactory = () => new Worker(new URL("./cpu.native.worker.ts", import.meta.url), { type: "module" })): () => void {
   let cancelled = false;
@@ -76,7 +93,7 @@ export function requestHybridCpu(request: CpuRequest, complete: (result: CpuResp
   };
   const searchStarted = () => {
     if (deadline !== undefined || cancelled) return;
-    // Loading has its own watchdog; all computation and retries share ten seconds.
+    // Worker startup has its own watchdog; all computation and retries share ten seconds.
     deadline = Date.now() + MAX_CPU_THINK_MS;
     searchTimer = setTimeout(() => finish(null, "watchdog"), MAX_CPU_THINK_MS);
     started();

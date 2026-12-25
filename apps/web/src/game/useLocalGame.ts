@@ -13,8 +13,9 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { canonicalJson, recordReplay, replayCheckpoint, resolveAction, serializeGameState, sha256 } from "@li4chess/protocol";
 import type { ActionRequest } from "@li4chess/protocol";
-import { requestHybridCpu as requestCpu } from "./cpuClient.js";
+import { requestCpuMove } from "./cpuClient.js";
 import type { CpuFailure } from "./cpuClient.js";
+import { preloadEngine } from "./engineLoader.js";
 import { saveLocalGame } from "./localSave.js";
 import type { LocalJournal, ResumedGame } from "./localSave.js";
 import { trackFirstMoveEvent } from "./firstMoveAnalytics.js";
@@ -82,6 +83,8 @@ export function useLocalGame(seats: SeatSetups, resumed?: ResumedGame) {
 
   const currentSeat = useMemo(()=>({ isCPU:state.players[state.turn].isCPU,difficulty:state.players[state.turn].cpuDifficulty ?? 3 }),[state]);
   const legal = useMemo(() => legalMoves(state, state.turn), [state]);
+  const hasCpu = ALL_COLORS.some(color => state.players[color].isCPU);
+  useEffect(() => { if (hasCpu) preloadEngine(); }, [hasCpu]);
 
   useEffect(() => {
     mounted.current = true;
@@ -134,7 +137,7 @@ export function useLocalGame(seats: SeatSetups, resumed?: ResumedGame) {
           stateId = await sha256(stateJson);
           if (!current()) return;
           const difficulty = currentSeat.difficulty as CpuLevel;
-          stopWorker = requestCpu({ type: "search", version: 1, requestId, gameId: requestedGame,
+          stopWorker = requestCpuMove({ type: "search", version: 1, requestId, gameId: requestedGame,
             stateId, stateJson, seat: state.turn, difficulty, budget: CPU_POLICIES[difficulty] }, (response, failure) => {
             if (!current()) return;
             if (!response) { recover(failure); return; }
@@ -144,7 +147,7 @@ export function useLocalGame(seats: SeatSetups, resumed?: ResumedGame) {
               startupMs, roundTripMs: performance.now() - started });
             setCpuStatus("");
             play(move);
-          }, undefined, undefined, () => { startupMs = performance.now() - started; });
+          }, () => { startupMs = performance.now() - started; });
           if (cancelled) stopWorker();
         } catch { recover(); }
       })();

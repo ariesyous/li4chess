@@ -302,6 +302,9 @@ test("friend rooms share solo display settings per browser and keep each player'
     await expect(host.getByRole("complementary")).toHaveCount(0);
     await makeARedPawnMove(host);
     await expect(guest.getByTestId("friend-turn")).toContainText("Your turn");
+    // Each browser marks opponents only: Blue sees Red's move, Red does not mark its own.
+    await expect(guest.locator('[data-square="48"]')).toHaveAttribute("data-move-mark", "to");
+    await expect(host.locator("[data-move-mark]")).toHaveCount(0);
     await host.getByRole("button", { name: "Exit zen mode" }).click();
     await host.getByLabel("Rotate board to current player").check();
     await expect(host.getByTestId("player-1")).toHaveAttribute("data-direction", "bottom");
