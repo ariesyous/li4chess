@@ -1,9 +1,10 @@
 import { ALL_COLORS, PlayerColor, isPlayerInCheck, isLivePiece, hasLiveKing, canClaimWin } from "@li4chess/engine";
 import { difficultyName } from "./CpuDifficultySelect.js";
 import { Board, PLAYER_COLOR_NAME } from "@li4chess/ui-kit";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { SeatSetups, useLocalGame } from "../game/useLocalGame.js";
 import type { ResumedGame } from "../game/localSave.js";
+import { opponentMoveMarks } from "../game/moveMarks.js";
 import { BoardDisplaySettings, BoardHelp, BoardTools, GameHeader, PremoveButton, useBoardDisplay } from "./BoardDisplay.js";
 import { GameHistoryPanel, GameResultPanel, PlayerPanels, TurnStatus, squareLabel } from "./GamePanels.js";
 import { RulesHelp } from "./RulesHelp.js";
@@ -25,8 +26,10 @@ export function GameScreen({ seats, onRestart, resumed }: { seats: SeatSetups; o
     if (state.result) resultHeading.current?.focus();
     else turnBanner.current?.focus();
   }, [state.result]);
-  const bottomColor = rotateToMover ? state.turn : PlayerColor.Red;
+  const bottomColor = rotateToMover ? state.turn : soloHuman ?? PlayerColor.Red;
   const lastMove = state.moveHistory.at(-1) ?? null;
+  // On a shared device, everyone except the player to move is an opponent.
+  const moveMarks = useMemo(() => opponentMoveMarks(state, soloHuman ?? state.turn), [state, soloHuman]);
   const deadSquares = new Set(state.board.flatMap((piece, square) => piece && !isLivePiece(state, piece) ? [square] : []));
   const checkedColors = new Set(ALL_COLORS.filter(color => hasLiveKing(state, color) && isPlayerInCheck(state, color)));
   const previous = useRef({ state, checkedColors });
@@ -81,7 +84,7 @@ export function GameScreen({ seats, onRestart, resumed }: { seats: SeatSetups; o
         <div className="arena">
           <div className="board-slot" ref={sizing.boardRef}><Board board={state.board} {...input.board}
             showOwnerLetters={showOwnerLetters} checkedColors={checkedColors} deadSquares={deadSquares}
-            lastMove={lastMove ? { from: lastMove.from, to: lastMove.to } : null} bottomColor={bottomColor} /></div>
+            lastMove={lastMove ? { from: lastMove.from, to: lastMove.to } : null} moveMarks={moveMarks} bottomColor={bottomColor} /></div>
           <PlayerPanels state={state} bottomColor={bottomColor} checkedColors={checkedColors} ownSeat={soloHuman} />
         </div>
         <BoardTools display={display} bottomColor={bottomColor} />

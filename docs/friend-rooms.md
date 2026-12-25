@@ -18,8 +18,9 @@ network path. This is casual play among friends who trust the host.
 Your seat starts at the bottom. **Your game → Board display** lets you toggle
 piece-owner letters and resize the board. The letters, size and Zen preference
 carry over from solo play in the same browser. Each player controls their own
-view, including optional rotation to the mover. The move list, score ledger
-and capture details use the same displays as solo play.
+view, including optional rotation to the mover. The move list, score ledger,
+capture details and marks for each opponent's latest move use the same displays
+as solo play.
 
 While another player moves, select or drag one of your pieces to queue a
 premove. Tap **×**, press **Escape** or right-click the board to cancel.

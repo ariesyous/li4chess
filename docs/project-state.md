@@ -1,12 +1,52 @@
 # Project state
 
-Last updated: 2026-12-19.
+Last updated: 2026-12-24.
 
 Read with [ROADMAP.md](../ROADMAP.md), [AGENTS.md](../AGENTS.md) and the working
 tree. This file retains current decisions and evidence; Git history preserves
 superseded handoffs.
 
 ## Current focus
+
+**Following play and slow connections (2026-12-24, not yet released).** An
+experience review found three defects. The maintainer asked for those fixes plus
+opponent move marks, without animation or sounds.
+
+- **Engine download.** Each CPU turn's Worker fetched the engine files itself, and
+  the watchdog ended it after about 5.25 seconds on Medium. On a slow connection
+  the network file never finished, so every turn waited and then used native
+  search. The [page now downloads the files once](engine/tetrarch-browser-default.md#resource-limits)
+  and copies them to each Worker.
+- **Solo side.** A solo Blue, Yellow or Green player saw the board from Red's side.
+  Their own side now starts at the bottom, as in friend rooms.
+- **History.** Move history, points and game events stayed at the first entry.
+  They now follow the newest one unless the player has scrolled back.
+- **Opponent marks.** [Both ends](../apps/web/src/game/moveMarks.ts) of each
+  opponent's latest move stay marked, in solo games and friend rooms.
+
+No rules, bot search, clock, save, wire or replay format changed.
+
+**Measured effect.** Local production builds, Medium CPUs, a phone-sized Chromium
+page and a server limited to 1.6 Mbps. Before (`7cb262f`), a full round took about
+18 seconds every time and the network file was aborted on every CPU turn. After, the
+first round took 4.8 seconds and the next six about 2 seconds each, with one
+completed download. Without the limit a round stays at about 1.8 seconds.
+This is one run on one machine.
+
+**Local validation.** Tests ran on `7cb262f` plus these changes with
+Windows, Node 24.18.0 and pnpm 10.33.0. Lint, the build, 182 Chromium browser
+tests, 87 production preview tests and 11 friend-room checks passed. The browser
+suite ran as three parallel shards. With base `/`, 17 focused Chromium tests and
+the 11 friend-room checks passed. WebKit passed 11 of 12 focused tests there; the
+other needs Chromium's CPU throttling. The optional relay and live PeerJS checks
+were skipped.
+
+All 832 unit tests passed, but not in one run. In two full runs, one and then two
+[arena tests](../packages/arena/test/arena.test.ts) exceeded their five-second
+limit. The arena package then passed alone at unchanged limits. Those tests hash
+every repository file around each game, which took 1.1–1.2 seconds on a quiet
+machine and up to 32 seconds under other load. `FFA-END-08` took 6.7 seconds even in the
+passing run, so it can still time out here.
 
 **Premoves (2026-12-19, release `a075e51`).** The maintainer requested
 off-turn input and approved publication after validation. Solo games and

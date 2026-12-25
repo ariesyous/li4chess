@@ -1,7 +1,7 @@
 import { CPU_POLICIES, type CpuLevel } from "@li4chess/bot";
 import { claimSecuresSoleWin, legalMoves } from "@li4chess/engine";
 import { serializeGameState, sha256, type ActionRequest } from "@li4chess/protocol";
-import { requestHybridCpu } from "../game/cpuClient.js";
+import { requestCpuMove } from "../game/cpuClient.js";
 import type { History } from "./history.js";
 
 export function scheduleComputer(history: History, room: string, play: (action: ActionRequest) => void) {
@@ -17,7 +17,7 @@ export function scheduleComputer(history: History, room: string, play: (action: 
       const stateJson = serializeGameState(state), stateId = await sha256(stateJson);
       if (cancelled) return;
       const difficulty = (state.players[actor].cpuDifficulty ?? 3) as CpuLevel;
-      stopWorker = requestHybridCpu({ type: "search", version: 1, requestId: crypto.randomUUID(), gameId: room,
+      stopWorker = requestCpuMove({ type: "search", version: 1, requestId: crypto.randomUUID(), gameId: room,
         stateJson, stateId, seat: actor, difficulty, budget: CPU_POLICIES[difficulty] }, response => {
         if (cancelled) return;
         const move = response && legal.find(m => m.from === response.move.from && m.to === response.move.to && m.promotion === response.move.promotion);

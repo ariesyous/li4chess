@@ -4,6 +4,7 @@ import { useEffect, useMemo, useReducer, useState, type CSSProperties } from "re
 import { BoardDisplaySettings, BoardHelp, BoardTools, GameHeader, PremoveButton, useBoardDisplay } from "../components/BoardDisplay.js";
 import { CpuDifficultySelect, difficultyName } from "../components/CpuDifficultySelect.js";
 import { GameHistoryPanel, GameResultPanel, PlayerPanels, TurnStatus } from "../components/GamePanels.js";
+import { opponentMoveMarks } from "../game/moveMarks.js";
 import { useMoveInput } from "../game/useMoveInput.js";
 import { Icon } from "../components/Icon.js";
 import { inviteLink, inviteRoom } from "./identity.js";
@@ -37,6 +38,7 @@ function RoomBoard({ session }: { session: FriendSession }) {
   const input = useMoveInput(state, usable ? seat : undefined, legal, ({ from, to }) => {
     if (session.history?.game === state && session.seat === seat) session.act({ type: "move", from, to });
   });
+  const moveMarks = useMemo(() => opponentMoveMarks(state, seat), [state, seat]);
   const checked = new Set(ALL_COLORS.filter(c => hasLiveKing(state, c) && isPlayerInCheck(state, c)));
   const dead = new Set(state.board.flatMap((p, i) => p && !isLivePiece(state, p) ? [i] : []));
   const download = async () => {
@@ -67,7 +69,7 @@ function RoomBoard({ session }: { session: FriendSession }) {
           <div className="arena">
             <div className="board-slot" ref={sizing.boardRef}><Board board={state.board} {...input.board} bottomColor={bottomColor}
               showOwnerLetters={display.showOwnerLetters}
-              checkedColors={checked} deadSquares={dead} lastMove={state.moveHistory.at(-1) ?? null} /></div>
+              checkedColors={checked} deadSquares={dead} lastMove={state.moveHistory.at(-1) ?? null} moveMarks={moveMarks} /></div>
             <PlayerPanels state={state} bottomColor={bottomColor} checkedColors={checked} ownSeat={seat} clocks={s?.remaining?.map(clockText)} />
           </div>
           <BoardTools display={display} bottomColor={bottomColor} />
