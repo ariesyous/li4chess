@@ -42,7 +42,19 @@ Search Console queries that show demand (impressions, average position):
 - GA4 receives `li4chess_game_started` and `li4chess_first_legal_move` through Zaraz.
 - Bing Webmaster Tools registration (by the maintainer).
 
-## Content backlog
+## Done: search content (2026-12-13, unreleased)
+
+C1 to C8 are written, listed in the sitemap and linked from the homepage, About and
+the existing guides: `learn/four-player-chess-board-setup/`,
+`learn/play-four-player-chess-against-computer/`, `learn/four-player-chess-rules/`,
+`learn/four-player-chess-teams-vs-free-for-all/`, `learn/four-player-chess-openings/`,
+`learn/four-player-chess-scoring/` and `learn/history-of-four-player-chess/`. C6 is a
+homepage section plus a how-to FAQ answer. Search Console impressions for these pages
+cannot exist before deployment, so none of them has evidence of effect yet. Opening
+traps (in C5's original scope) were not written: the page gives only practical first
+moves. P3 was dropped by the maintainer on 2026-12-13 (not needed).
+
+## Content backlog (C1 to C8 done, see above)
 
 Ordered by evidence of demand and effort. Each page should answer a query in its
 first paragraph, use li4chess diagrams checked by the engine, link to play, and be
@@ -50,14 +62,14 @@ added to the sitemap. Keep rules claims tied to `li4chess-ffa-standard-v1`.
 
 | # | Page | Target queries | Why now |
 |---|---|---|---|
-| C1 | **4-player chess board setup**: diagram for each army, square count, corners, King and Queen placement by colour | board setup, how is a 4 player chess board set up | Position 84; reuses existing diagrams |
-| C2 | **Play 4-player chess against the computer**: levels 1–10, what each level does, no account | 4 player chess vs computer, 4 player chess bot, engine | Position 8–11 today. It is li4chess's clearest difference from Chess.com, whose 4-player mode runs only on its website. |
-| C3 | **4-player chess rules quick reference**: one-screen summary and scoring table, linking to the full guide | 4 player chess rules, 4 way/person chess rules | Position 35–50; a short page matches the intent better than the long guide |
-| C4 | **Teams vs free-for-all**: how the formats differ and what li4chess offers | 4 player chess teams, teams vs FFA | Common question; also explains why there is no teams mode yet |
-| C5 | **4-player chess openings**: first moves for each colour, opening traps | 4 player chess openings | Low volume today but evergreen; can use engine-checked positions |
-| C6 | **Synonym coverage**: homepage copy and one FAQ that uses "4 person", "4 way", "four handed", "chess for 4" naturally | 4 person chess, 4 way chess, chess for 4 | 60 impressions at positions 32–73 with no matching wording |
-| C7 | **Scoring explained**: points table, checkmate split, multi-check bonus, worked examples | 4 player chess points, scoring | Points are FFA's defining rule; extends the guide's scoring section |
-| C8 | **History of four-player chess**: short, sourced article | four handed chess, history | Informational queries; good for AI citations |
+| C1 (done) | **4-player chess board setup**: diagram for each army, square count, corners, King and Queen placement by colour | board setup, how is a 4 player chess board set up | Position 84; reuses existing diagrams |
+| C2 (done) | **Play 4-player chess against the computer**: levels 1–10, what each level does, no account | 4 player chess vs computer, 4 player chess bot, engine | Position 8–11 today. It is li4chess's clearest difference from Chess.com, whose 4-player mode runs only on its website. |
+| C3 (done) | **4-player chess rules quick reference**: one-screen summary and scoring table, linking to the full guide | 4 player chess rules, 4 way/person chess rules | Position 35–50; a short page matches the intent better than the long guide |
+| C4 (done) | **Teams vs free-for-all**: how the formats differ and what li4chess offers | 4 player chess teams, teams vs FFA | Common question; also explains why there is no teams mode yet |
+| C5 (done) | **4-player chess openings**: first moves for each colour, opening traps | 4 player chess openings | Low volume today but evergreen; can use engine-checked positions |
+| C6 (done) | **Synonym coverage**: homepage copy and one FAQ that uses "4 person", "4 way", "four handed", "chess for 4" naturally | 4 person chess, 4 way chess, chess for 4 | 60 impressions at positions 32–73 with no matching wording |
+| C7 (done) | **Scoring explained**: points table, checkmate split, multi-check bonus, worked examples | 4 player chess points, scoring | Points are FFA's defining rule; extends the guide's scoring section |
+| C8 (done) | **History of four-player chess**: short, sourced article | four handed chess, history | Informational queries; good for AI citations |
 
 Also consider: an `llms.txt` summary, and `lastmod` dates in the sitemap when
 pages change.
@@ -70,7 +82,7 @@ Features that make li4chess worth returning to and give search engines more to i
 |---|---|---|
 | P1 | **Shareable game results**: a result card or link at game end | Turns finished games into shareable pages; needs a privacy review of what a link exposes |
 | P2 | **Daily puzzle or position** | A reason to return; each puzzle can be an indexable page. Generate from engine-validated positions. |
-| P3 | **Installable app with offline play (PWA)** | Fits local CPU play; no account and offline play are clear differences from Chess.com |
+| P3 | ~~Installable app with offline play (PWA)~~ | Dropped by the maintainer on 2026-12-13 (not needed). Nothing was implemented. |
 | P4 | **Teams mode** | The other main 4-player format. A rules change: needs a versioned specification, engine and bot support, and fixtures for all four orientations. |
 | P5 | **GA4 key events**: mark `li4chess_game_started` and `li4chess_first_legal_move` as key events. Add a Clarity "First move" funnel. | Account settings, not code. Mark them once the events appear in GA4. |
 | P6 | **Retire the old Zaraz `local_game_start` action** once the app events are verified in GA4 | It is a CSS click listener on the start buttons, counts all-CPU games and misses rematches |

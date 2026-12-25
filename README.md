@@ -77,9 +77,17 @@ endings and special cases. The implemented ruleset is `li4chess-ffa-standard-v1`
 
 ### Guides and project information
 
-The local build includes two illustrated, static guides:
+The local build includes illustrated, static guides:
 [How to play 4-player chess](apps/web/learn/how-to-play-four-player-chess/index.html),
 with common questions, and [4-player chess strategy for beginners](apps/web/learn/four-player-chess-strategy/index.html).
+Seven shorter guides cover the [board setup](apps/web/learn/four-player-chess-board-setup/index.html),
+[playing against the computer](apps/web/learn/play-four-player-chess-against-computer/index.html),
+a [rules quick reference](apps/web/learn/four-player-chess-rules/index.html),
+[teams versus free-for-all](apps/web/learn/four-player-chess-teams-vs-free-for-all/index.html),
+[openings](apps/web/learn/four-player-chess-openings/index.html),
+[scoring](apps/web/learn/four-player-chess-scoring/index.html) and the
+[history of four-player chess](apps/web/learn/history-of-four-player-chess/index.html).
+Their rules, squares, level limits and examples are checked by the web unit tests.
 An [About page](apps/web/about/index.html) explains the independent project,
 feedback, source and credits. The [privacy explanation](apps/web/privacy/index.html)
 covers local saves, hosting and the existing GA4/Clarity analytics loaded through
@@ -89,8 +97,8 @@ and the start of a friend game. Local game storage does not imply an analytics-f
 
 These pages are linked from setup and the game footer and remain readable without
 JavaScript. With `pnpm dev`, open `/li4chess/learn/how-to-play-four-player-chess/`,
-`/li4chess/learn/four-player-chess-strategy/`, `/li4chess/about/` or
-`/li4chess/privacy/`.
+`/li4chess/learn/four-player-chess-strategy/`, the other guides under
+`/li4chess/learn/`, `/li4chess/about/` or `/li4chess/privacy/`.
 
 ### Controls and saves
 
@@ -190,7 +198,7 @@ Homepage metadata lives in [`apps/web/index.html`](apps/web/index.html); the
 information pages keep their metadata and full content in their own `index.html`
 files. The homepage HTML also carries a static copy of the setup screen's banner, H1 and
 play card, which React replaces on start; it keeps the first paint from shifting. The
-homepage and guides include schema.org structured data. Vite builds five indexable pages and the private room entry for static hosting. Internal links
+homepage and guides include schema.org structured data. Vite builds twelve indexable pages and the private room entry for static hosting. Internal links
 follow the configured base, while canonical/search/social URLs use li4chess.org.
 Crawl files live in [`apps/web/public`](apps/web/public); keep every canonical
 URL and the sitemap in sync if the public domain changes. Candidate search work is

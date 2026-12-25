@@ -4,6 +4,13 @@ const base = process.env.LI4CHESS_PREVIEW_BASE === "/" ? "/" : "/li4chess/";
 const pages = [
   ["learn/how-to-play-four-player-chess/", "How to play 4-player chess"],
   ["learn/four-player-chess-strategy/", "4-player chess strategy for beginners"],
+  ["learn/four-player-chess-board-setup/", "4 player chess board setup"],
+  ["learn/play-four-player-chess-against-computer/", "Play 4 player chess against the computer"],
+  ["learn/four-player-chess-rules/", "4 player chess rules: a quick reference"],
+  ["learn/four-player-chess-teams-vs-free-for-all/", "4 player chess teams vs free-for-all"],
+  ["learn/four-player-chess-openings/", "4 player chess openings"],
+  ["learn/four-player-chess-scoring/", "4 player chess scoring explained"],
+  ["learn/history-of-four-player-chess/", "A short history of four-player chess"],
   ["about/", "About li4chess"],
   ["privacy/", "Privacy on li4chess"],
 ] as const;
