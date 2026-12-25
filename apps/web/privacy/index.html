@@ -39,7 +39,7 @@
           <h1 id="page-title">Privacy on li4chess</h1>
           <p class="lead">The game runs on your device. The public website also uses analytics
             to understand visits and how the interface is used.</p>
-          <p class="reading-note">Last reviewed December 6, 2026. This explanation covers local games, CPU play and private friend rooms.</p>
+          <p class="reading-note">Last reviewed December 24, 2026. This explanation covers local games, CPU play and private friend rooms.</p>
           <div class="info-callout">
             <p><strong>At a glance:</strong> no li4chess account is needed. Game saves stay in this browser.
               Google Analytics 4 and Microsoft Clarity are configured through Cloudflare Zaraz;
@@ -67,15 +67,19 @@
           <p>Share the invitation with the people you want to play with. The host tab keeps the room
             history and clocks. A private credential saved in a guest’s browser lets that player rejoin
             their color. Clearing site data removes that credential. An exported replay contains the
-            game history and result. Room credentials are kept in browser storage. The dedicated
-            room page uses a content security policy to block analytics scripts and requests.</p>
+            game history and result. Room credentials are kept in browser storage.</p>
+          <p>The room page uses the same <a href="#analytics">analytics services</a> as the rest of the site,
+            including Clarity session replay. li4chess removes the invite from the page address
+            before those services read it and masks the invite fields in session replays.</p>
 
           <h2 id="analytics">Google Analytics 4 and Microsoft Clarity</h2>
           <p>These services are configured at the Cloudflare edge using <strong>Zaraz</strong>.
             Cloudflare can add the analytics integration while delivering the site,
             even though the application's source HTML contains no analytics tag.</p>
           <p>When these services are available, li4chess reports to both of them when a new game with a human seat
-            starts and the first time a human player makes a legal move in that game. li4chess sends only the names of these events.</p>
+            starts and the first time a human player makes a legal move in that game. It also reports when someone
+            chooses Play with friends, and when a friend game starts, which only the host's browser reports.
+            li4chess sends only the names of these events.</p>
           <h3>Google Analytics 4: visits and usage</h3>
           <p>GA4 helps the project understand page visits and overall site use. Google's documentation describes
             session statistics, approximate location, and browser and device information among its default data categories.

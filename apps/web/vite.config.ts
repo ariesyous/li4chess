@@ -18,9 +18,9 @@ function friendTurnUrl(raw: string | undefined): URL | undefined {
   return url;
 }
 
-function friendRoomPrivacy(turnUrl?: URL): Plugin {
+function friendRoomPolicy(turnUrl?: URL): Plugin {
   return {
-    name: "friend-room-privacy",
+    name: "friend-room-policy",
     apply: "build",
     transformIndexHtml: {
       order: "pre",
@@ -28,17 +28,22 @@ function friendRoomPrivacy(turnUrl?: URL): Plugin {
         if (context.path !== "/friends/index.html") return;
         const services = ["https://0.peerjs.com", "wss://0.peerjs.com"];
         if (turnUrl) services.push(turnUrl.origin + turnUrl.pathname);
-        const connections = services.join(" ");
-        // Browsers enforce both policies. Together they limit game code and data
-        // to this origin's assets directory on either supported Pages base path.
-        const assets = "https://*:*%BASE_URL%assets/ http://*:*%BASE_URL%assets/";
-        const policies = [
-          `default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' ${connections}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'`,
-          `script-src ${assets} 'wasm-unsafe-eval'; worker-src ${assets}; connect-src ${assets} ${connections}`,
-        ];
-        return policies.map(content => ({
+        // Cloudflare injects Zaraz (GA4 and Clarity) and its RUM beacon into the served page and
+        // adds its nonce to script-src. These are the hosts those tools load from and report to.
+        const clarity = "https://*.clarity.ms https://c.bing.com";
+        const content = [
+          "default-src 'none'",
+          "script-src 'self' 'wasm-unsafe-eval' https://*.clarity.ms https://static.cloudflareinsights.com",
+          "worker-src 'self'",
+          `connect-src 'self' ${services.join(" ")} ${clarity} https://cloudflareinsights.com`,
+          "style-src 'self' 'unsafe-inline'",
+          `img-src 'self' data: ${clarity}`,
+          "base-uri 'none'",
+          "form-action 'none'",
+        ].join("; ");
+        return [{
           tag: "meta", attrs: { "http-equiv": "Content-Security-Policy", content }, injectTo: "head-prepend" as const,
-        }));
+        }];
       },
     },
   };
@@ -56,7 +61,7 @@ export default defineConfig(({ command, mode }) => {
       __MULTIPLAYER__: JSON.stringify(worker?.multiplayer === true),
       __ENGINE_BUILD__: JSON.stringify(worker ? worker.producer : readBuildIdentity(fileURLToPath(new URL("../..", import.meta.url)), command === "serve")),
     },
-    plugins: [react(), friendRoomPrivacy(turnUrl)],
+    plugins: [react(), friendRoomPolicy(turnUrl)],
     // Local/project-path builds use /li4chess/. Pages supplies its configured base
     // at build time: / for the existing li4chess.org custom domain.
     base: mode === "workers" ? "/" : "/li4chess/",

@@ -5,7 +5,7 @@ declare global {
   }
 }
 
-type FirstMoveEvent = "li4chess_game_started" | "li4chess_first_legal_move";
+type SiteEvent = "li4chess_game_started" | "li4chess_first_legal_move" | "li4chess_friends_clicked" | "li4chess_friend_game_started";
 
 function send(report: () => unknown): boolean {
   try {
@@ -19,12 +19,12 @@ function send(report: () => unknown): boolean {
 }
 
 /**
- * Reports a first-move funnel event by name only. Cloudflare Zaraz injects both
+ * Reports a named event with no other data. Cloudflare Zaraz injects both
  * clients on the public site: Clarity directly, and Google Analytics 4 through
  * `zaraz.track`, which the GA4 tool's automatic Events action forwards.
- * Local play must work without either. Returns whether any client accepted it.
+ * Play must work without either. Returns whether any client accepted it.
  */
-export function trackFirstMoveEvent(event: FirstMoveEvent, target: Window = window): boolean {
+export function trackEvent(event: SiteEvent, target: Window = window): boolean {
   const clarity = target.clarity;
   const track = target.zaraz?.track;
   const toClarity = typeof clarity === "function" && send(() => clarity("event", event));
