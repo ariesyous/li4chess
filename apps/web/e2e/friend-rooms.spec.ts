@@ -52,6 +52,10 @@ async function openRoom(browser: Browser, base: string, count: number, timed = f
       if (observeTraffic) await installTrafficProbe(context);
       if (!live) await signal.install(context, network === "local-relay");
       await context.addInitScript(({ useConfiguredIce, relayOnly }) => {
+        // Stands in for Cloudflare's injected client. Session storage outlives navigation and reloads.
+        Object.assign(window, { zaraz: { track: (event: string) => {
+          sessionStorage.setItem("test.events", JSON.stringify([...JSON.parse(sessionStorage.getItem("test.events") ?? "[]"), event]));
+        } } });
         const pcs: RTCPeerConnection[] = [];
         const NativeRTC = window.RTCPeerConnection;
         window.RTCPeerConnection = class extends NativeRTC {
@@ -95,6 +99,7 @@ async function openRoom(browser: Browser, base: string, count: number, timed = f
     return { pages, contexts, signal, invite, close: () => Promise.all(contexts.map(c => c.close())) };
   } catch (error) { await Promise.all(contexts.map(c => c.close())); throw error; }
 }
+const trackedEvents = (page: Page) => page.evaluate(() => JSON.parse(sessionStorage.getItem("test.events") ?? "[]") as string[]);
 async function move(page: Page, color: string) {
   await expect(page.getByTestId("friend-turn")).toContainText("Your turn");
   for (const piece of await page.getByRole("button", { name: new RegExp(color + " Pawn") }).all()) {
@@ -264,6 +269,9 @@ test("two friends, CPUs, guest rejoin and same-tab host recovery", async ({ brow
     await resign(rejoined, "Blue");
     await expect(host.getByRole("heading", { name: "Game aborted" })).toBeVisible();
     await expect(rejoined.getByRole("heading", { name: "Game aborted" })).toBeVisible();
+    // One start per game: the host reports it once, including after a refresh, and the guest never does.
+    expect(await trackedEvents(host)).toEqual(["li4chess_friends_clicked", "li4chess_friend_game_started"]);
+    for (const page of room.pages.slice(1)) if (!page.isClosed()) expect(await trackedEvents(page)).toEqual([]);
   } finally { await room.close(); }
 });
 
@@ -441,34 +449,49 @@ test("four human seats finish a standard FFA game with identical verified replay
   } finally { await room.close(); }
 });
 
-test("unknown room can retry, invite removed from URL, analytics paths blocked", async ({ page, context, baseURL }) => {
+test("unknown room can retry; analytics loads in the room without seeing the invite", async ({ page, context, baseURL }) => {
   await new Signaling().install(context);
-  const marker = "document.documentElement.dataset.roomAnalytics = 'loaded'";
-  let analyticsRequests = 0;
-  await page.route("**/cdn-cgi/zaraz/s.js", route => {
-    analyticsRequests++;
-    return route.fulfill({ contentType: "application/javascript", body: marker });
-  });
-  // Exercise scripts inserted by a hosting edge in the initial HTML response.
+  const invite = "#room=li4f1-" + "f".repeat(64);
+  // Mirrors what Cloudflare adds to the served page: an inline loader that reads the address at
+  // DOMContentLoaded, with its nonce added to the page policy, then scripts from Zaraz and Clarity.
+  const nonce = "test-nonce";
+  const loader = `window.seen = [];
+    document.addEventListener("DOMContentLoaded", () => {
+      seen.push(location.href);
+      for (const src of ["/cdn-cgi/zaraz/s.js", "https://www.clarity.ms/tag/test"]) {
+        const script = document.createElement("script"); script.src = src; document.head.append(script);
+      }
+    });`;
   await page.route("**/friends/", async route => {
     const response = await route.fetch();
-    const html = (await response.text()).replace("</head>",
-      `<script>${marker}</script><script src="/cdn-cgi/zaraz/s.js"></script></head>`);
+    const html = (await response.text()).replaceAll("'wasm-unsafe-eval'", `'wasm-unsafe-eval' 'nonce-${nonce}'`)
+      .replace("</head>", `<script nonce="${nonce}">${loader}</script></head>`);
     await route.fulfill({ response, body: html });
   });
+  await page.route("**/cdn-cgi/zaraz/s.js", route => route.fulfill({ contentType: "application/javascript", body: "seen.push('zaraz loaded')" }));
+  await page.route("https://www.clarity.ms/tag/test", route => route.fulfill({ contentType: "application/javascript", body: "seen.push('clarity loaded'); addEventListener('popstate', () => seen.push(location.href))" }));
+  await page.route("**/cdn-cgi/zaraz/t", route => route.fulfill({ status: 204 }));
+  await page.route("https://k.clarity.ms/collect", route => route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*" } }));
   const requests: string[] = [];
-  page.on("request", r => requests.push(r.url()));
-  await page.goto(baseURL + "friends/#room=li4f1-" + "f".repeat(64));
+  page.on("request", r => requests.push(r.url() + (r.postData() ?? "")));
+
+  await page.goto(baseURL + "friends/" + invite);
   await page.getByRole("button", { name: "Join room" }).click();
   await expect(page.getByText(/Host unavailable|connect. Retry/i).first()).toBeVisible();
   await page.getByRole("button", { name: "Retry connection" }).click();
   expect(new URL(page.url()).hash).toBe("");
-  expect(analyticsRequests).toBe(0);
-  expect(await page.locator("html").getAttribute("data-room-analytics")).toBeNull();
-  expect(requests.every(url => !url.includes("li4f1-"))).toBe(true);
-  expect(await page.evaluate(async () => {
-    try { await fetch("/cdn-cgi/zaraz/t"); return false; } catch { return true; }
-  })).toBe(true);
+
+  const seen = () => page.evaluate(() => (window as Window & { seen?: string[] }).seen ?? []);
+  await expect.poll(seen).toEqual(expect.arrayContaining(["zaraz loaded", "clarity loaded"]));
+  expect(await page.evaluate(async () => Promise.all(["/cdn-cgi/zaraz/t", "https://k.clarity.ms/collect"]
+    .map(url => fetch(url, { method: "POST", body: "x" }).then(() => true, () => false))))).toEqual([true, true]);
+  // Another invite opened in this tab changes only the hash, without a new page load.
+  await page.evaluate(hash => { location.hash = hash; }, invite);
+  await expect.poll(() => new URL(page.url()).hash).toBe("");
+  const addresses = (await seen()).filter(entry => entry.startsWith("http"));
+  expect(addresses.length).toBeGreaterThan(1);
+  expect([...new Set(addresses)]).toEqual([baseURL + "friends/"]);
+  expect(requests.every(request => !request.includes("li4f1-"))).toBe(true);
 });
 
 test("a returning tab takes its seat once and retains the verified replay after host loss", async ({ browser, baseURL }) => {

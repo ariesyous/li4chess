@@ -1,6 +1,7 @@
 import type { DataConnection, Peer } from "peerjs";
 import type { PlayerColor } from "@li4chess/engine";
 import { canonicalJson, equalCanonical, sha256 } from "@li4chess/protocol";
+import { trackEvent } from "../analytics.js";
 import { CLOCK_CORRECTION_MS, projectClocks } from "./clocks.js";
 import { scheduleComputer } from "./cpu.js";
 import { createIdentity, guestToken, prove, randomToken, verifyHost } from "./identity.js";
@@ -498,7 +499,15 @@ export class FriendSession {
   ready(value: boolean) {
     if (this.guest && this.status) this.send(this.guest, { type: "ready", ready: value, revision: this.status.lobbyRevision });
   }
-  start() { this.enqueue(async () => { await this.host?.start(Date.now()); this.broadcast(); }); }
+  start() {
+    this.enqueue(async () => {
+      if (!this.host) return;
+      await this.host.start(Date.now());
+      // Only the host reports, so each friend game counts once.
+      trackEvent("li4chess_friend_game_started");
+      this.broadcast();
+    });
+  }
   act(action: Intention) {
     this.enqueue(async () => {
       if (this.seat === null || !this.history || this.history.game.result || !this.synchronized || this.status?.paused || this.pending) return;

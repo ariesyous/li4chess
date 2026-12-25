@@ -141,7 +141,7 @@ export function FriendRoom() {
         <><button className="primary-button" disabled={!loaded} onClick={() => session.create()}>Host a game</button>
           <form onSubmit={event => { event.preventDefault(); const room = inviteRoom(input);
             if (room) { setMessage(""); session.join(room); } else setMessage("Paste a complete li4chess friend invite."); }}>
-            <label>Invite link<input type="text" autoComplete="off" value={input} onChange={e => setInput(e.target.value)} /></label>
+            <label>Invite link<input type="text" data-clarity-mask="true" autoComplete="off" value={input} onChange={e => setInput(e.target.value)} /></label>
             <button disabled={!loaded || !input.trim()}>Join room</button>
           </form></>}
       <p className="subtle">PeerJS Cloud connects the browsers. {__FRIEND_TURN_URL__ && "Metered can relay the encrypted connection when needed. "}Other participants may see your network address.

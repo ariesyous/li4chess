@@ -4,6 +4,7 @@ import { Piece, PLAYER_COLOR_HEX, PLAYER_COLOR_NAME } from "@li4chess/ui-kit";
 import { PieceType } from "@li4chess/engine";
 import { useState } from "react";
 import type { CSSProperties } from "react";
+import { trackEvent } from "../analytics.js";
 import { SeatSetups } from "../game/useLocalGame.js";
 import { RulesHelp } from "./RulesHelp.js";
 import { Icon } from "./Icon.js";
@@ -59,7 +60,7 @@ export function SeatSetupScreen({ seats, onSeatsChange, customizeOpen, hasSavedG
     <p className="setup-note">Higher levels give the CPU more thinking time, from 50 ms on Easy to 10 seconds on Grandmaster. The names describe game settings and carry no chess rating. Shared-device games are anonymous and untimed.</p>
     </div></details>
     {__FRIEND_ROOMS__ && <section className="resume-card" aria-label="Friend rooms">
-      <a className="friend-entry" href={import.meta.env.BASE_URL + "friends/"}>Play with friends</a>
+      <a className="friend-entry" href={import.meta.env.BASE_URL + "friends/"} onClick={() => trackEvent("li4chess_friends_clicked")}>Play with friends</a>
       <p>Invite friends on other devices. Open seats play as computers.</p>
     </section>}
     <nav className="setup-learn-links" aria-label="Learn and about li4chess">

@@ -1,12 +1,39 @@
 # Project state
 
-Last updated: 2026-12-19.
+Last updated: 2026-12-24.
 
 Read with [ROADMAP.md](../ROADMAP.md), [AGENTS.md](../AGENTS.md) and the working
 tree. This file retains current decisions and evidence; Git history preserves
 superseded handoffs.
 
 ## Current focus
+
+**Friend-room analytics (2026-12-24, unreleased).** The maintainer asked to see
+how many people click **Play with friends** and start games with friends, and
+directed that analytics be unblocked on the friend-room page. This replaces the
+earlier policy that blocked it there. The room page now allows Zaraz (GA4 and
+Clarity) and Cloudflare RUM. The invite is still removed from the address before
+analytics reads it, and both invite fields are masked in Clarity.
+
+- `li4chess_friends_clicked` fires on the setup link.
+- `li4chess_friend_game_started` fires once per game, from the host. A start
+  needs at least two connected people, so it never counts a solo game.
+- Clarity baseline, 2026-12-06 to 2026-12-24: 20 sessions from 19 users clicked
+  **Play with friends**; 11 were on tablets in the Netherlands. Two sessions from
+  one user in Canada fall on the release days and may be testing. Starts before
+  this release were not recorded anywhere, and neither were guests who opened an
+  invite directly.
+- Both events are registered as GA4 key events with no monetary value. They show
+  no data until this change is deployed.
+
+Local checks on `7cb262f` plus these changes used Windows, Node 24.18.0 and pnpm
+10.33.0. `pnpm lint`, `pnpm test` and `pnpm build` passed. In Chromium, 176
+browser tests, 81 production-preview tests and 11 friend-room tests passed at
+`/li4chess/`; the relay and PeerJS Cloud cases were skipped. Ports were changed
+because another worktree was using the defaults. A root-path build was also
+loaded with the live site's injected tags and uploads intercepted: Zaraz, Clarity
+and RUM ran without policy errors, and Zaraz read an address without the invite.
+Live GA4 receipt awaits deployment.
 
 **Premoves (2026-12-19, release `a075e51`).** The maintainer requested
 off-turn input and approved publication after validation. Solo games and

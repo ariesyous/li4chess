@@ -157,13 +157,15 @@ TLS on port 443. [Deployment record](project-state.md#current-focus)
   stats to record only **direct**, **relayed** or **failed**, the browsers and
   network classes. Keep invite links, credentials, SDP and IP addresses private.
 - On the custom domain, verify live network traffic during room creation, joining
-  and recovery. The room's HTML restricts scripts, workers and game data to the
-  site's asset directory and allows connections to the signaling broker and the
-  configured credential endpoint. The
-  browser tests exercise inline and external analytics loaders. On the public
-  site, Cloudflare injected a Zaraz queue but its library and beacon were
-  blocked. A Cloudflare configuration rule can additionally suppress injection.
-  [Cloudflare selective loading](https://developers.cloudflare.com/zaraz/advanced/load-selectively/)
+  and recovery. The room's HTML limits scripts and connections to this site, the
+  signaling broker, the configured credential endpoint and the analytics hosts
+  used by Zaraz, Clarity and Cloudflare RUM. Cloudflare adds its nonce to that policy.
+- Analytics runs in the room, so the invite must stay out of it: anyone holding
+  the invite can join. The room script moves it from the address into history state
+  before `DOMContentLoaded`, when Zaraz reads the address, and again if an invite is
+  opened in the same tab. Both invite fields carry `data-clarity-mask`. The browser
+  tests check this with a stand-in for Cloudflare's injected loader.
+- The host reports `li4chess_friend_game_started` once per game. Guests report nothing.
 - A failed connection can be retried or tried from another network. Track
   direct and relay-dependent failures separately when evaluating relay coverage.
   The Worker/D1 service has a separate
