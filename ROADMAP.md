@@ -1,6 +1,6 @@
 # li4chess roadmap
 
-Last reviewed: 2026-12-12. This is a capability roadmap, not a dated delivery
+Last reviewed: 2026-12-19. This is a capability roadmap, not a dated delivery
 promise. Milestone order and implementation choices are the working plan; the
 product decisions below were confirmed by the maintainer.
 
@@ -44,6 +44,24 @@ Teams/2v2 and other variants remain ideas. The local/CPU Pages release is a
 standalone outcome; no automatic progression to hosted play is planned.
 
 ## Current baseline
+
+**Following play (2026-12-24, released).** Each opponent's latest move
+stays marked in that player's color, solo players see the board from their own
+side, and move history follows the newest entry. The CPU engine downloads once
+per page load, so slow connections no longer delay every computer turn.
+[Changes and validation](docs/project-state.md#current-focus)
+
+**Premoves (2026-12-19, released).** Solo players and friend-room participants can
+queue one move while waiting. The browser checks it against the position
+when their turn arrives. Local shared-device games keep turn-by-turn input.
+[Controls](README.md#controls-and-saves) · [Validation](docs/project-state.md#current-focus)
+
+**CPU play (2026-12-17, released).** Local games and friend rooms offer
+Easy, Medium, Hard, Extra Hard and Grandmaster. Quick start stays on Medium.
+From Medium up, the CPU checks for immediate piece losses and tries to
+minimize the cost when a loss is unavoidable. Saved games and replays
+retain all ten original levels.
+[Release verification and comparison](docs/project-state.md#current-focus)
 
 **Piece dragging (2026-12-12, released).** Players can drag a piece to
 a legal square or select the piece and destination separately. Both gestures

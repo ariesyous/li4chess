@@ -1,12 +1,235 @@
 # Project state
 
-Last updated: 2026-12-13.
+Last updated: 2026-12-24.
 
 Read with [ROADMAP.md](../ROADMAP.md), [AGENTS.md](../AGENTS.md) and the working
 tree. This file retains current decisions and evidence; Git history preserves
 superseded handoffs.
 
 ## Current focus
+
+**Following play and slow connections (2026-12-24, release `262c28d`).** An
+experience review found three defects. The maintainer asked for those fixes plus
+opponent move marks, without animation or sounds.
+
+- **Engine download.** Each CPU turn's Worker fetched the engine files itself, and
+  the watchdog ended it after about 5.25 seconds on Medium. On a slow connection
+  the network file never finished, so every turn waited and then used native
+  search. The [page now downloads the files once](engine/tetrarch-browser-default.md#resource-limits)
+  and copies them to each Worker.
+- **Solo side.** A solo Blue, Yellow or Green player saw the board from Red's side.
+  Their own side now starts at the bottom, as in friend rooms.
+- **History.** Move history, points and game events stayed at the first entry.
+  They now follow the newest one unless the player has scrolled back.
+- **Opponent marks.** [Both ends](../apps/web/src/game/moveMarks.ts) of each
+  opponent's latest move stay marked, in solo games and friend rooms.
+
+No rules, bot search, clock, save, wire or replay format changed.
+
+**Measured effect.** Local production builds, Medium CPUs, a phone-sized Chromium
+page and a server limited to 1.6 Mbps. Before (`7cb262f`), a full round took about
+18 seconds every time and the network file was aborted on every CPU turn. After, the
+first round took 4.8 seconds and the next six about 2 seconds each, with one
+completed download. Without the limit a round stays at about 1.8 seconds.
+This is one run on one machine.
+
+**Live verification.** [PR #50](https://github.com/ariesyous/li4chess/pull/50)
+merged as [`262c28d`](https://github.com/ariesyous/li4chess/commit/262c28d333e92eeecb09deb9cd7e46924ee1b938),
+and [GitHub Pages](https://github.com/ariesyous/li4chess/actions/runs/51715991069)
+published it. [CI on the PR](https://github.com/ariesyous/li4chess/actions/runs/51714306877)
+passed lint, the build, 832 unit tests, 182 browser tests and 87 production preview
+tests. Eleven friend-room checks passed on the project path and 12, including the
+local TURN relay, on the custom-domain path. CI skipped live PeerJS Cloud.
+
+On [li4chess.org](https://li4chess.org/), fresh Chromium 141 and WebKit 26 sessions
+confirmed that revision and played six rounds against Medium CPUs. Each engine file
+downloaded once, Tetrarch chose moves, every opponent's latest move was marked and
+the history stayed at the newest entry. A solo Blue game started with Blue at the
+bottom, and no page errors occurred. The room page served the same revision; no live
+friend game or slow connection was tested there.
+
+**Local validation.** Tests ran on `7cb262f` plus these changes with
+Windows, Node 24.18.0 and pnpm 10.33.0. Lint, the build, 182 Chromium browser
+tests, 87 production preview tests and 11 friend-room checks passed. The browser
+suite ran as three parallel shards. With base `/`, 17 focused Chromium tests and
+the 11 friend-room checks passed. WebKit passed 11 of 12 focused tests there; the
+other needs Chromium's CPU throttling. The optional relay and live PeerJS checks
+were skipped.
+
+All 832 unit tests passed, but not in one run. In two full runs, one and then two
+[arena tests](../packages/arena/test/arena.test.ts) exceeded their five-second
+limit. The arena package then passed alone at unchanged limits. Those tests hash
+every repository file around each game, which took 1.1–1.2 seconds on a quiet
+machine and up to 32 seconds under other load. `FFA-END-08` took 6.7 seconds even in the
+passing run, so it can still time out here.
+
+**Premoves (2026-12-19, release `a075e51`).** The maintainer requested
+off-turn input and approved publication after validation. Solo games and
+friend rooms share [board input](../apps/web/src/game/useMoveInput.ts).
+Players can select, tap, drag or use the keyboard to queue one move for
+their own seat, replace it or cancel it. A selection can span other turns.
+Local games with multiple human seats have no single owner of the device,
+so only the current player can move.
+
+The browser checks the queued squares against the current legal moves
+when the turn arrives. Only a legal move reaches the usual local journal
+or room command path. A capture of the moving piece, loss of control,
+room pause, loss of sync or game change clears the queue. No rules,
+clock, save, wire or replay format changed.
+
+**Live verification.** [GitHub Pages](https://github.com/ariesyous/li4chess/actions/runs/50455921852)
+published [`a075e51`](https://github.com/ariesyous/li4chess/commit/a075e512a2de890d8b9a20255752d29bb48cb28d).
+[CI](https://github.com/ariesyous/li4chess/actions/runs/50455921997) passed
+lint, the build, 822 unit tests, 176 browser tests, 81 production preview
+tests and 11 friend-room tests on each base path. The custom-domain build
+also passed the local TURN relay test.
+
+On [li4chess.org](https://li4chess.org/), fresh Chromium 141 and WebKit 26
+sessions confirmed that revision, queued h4–h5 during the first CPU
+rotation, played it on turn 5 and returned to Red on turn 9. In a live
+3+2 friend room, a Chromium guest using touch emulation queued b7–d7
+before the host moved. Both browsers exported matching verified replays
+after the two CPU replies. The Windows WebKit build lacked WebRTC.
+
+**Local validation.** Tests ran on `40a2822` plus the premove changes
+with Windows, Node 24.18.0 and pnpm 10.33.0. Uncached lint, 822 unit tests,
+the build, 176 Chromium browser tests, 81 production preview tests and 11
+friend-room checks passed. The arena checks detected documentation edits
+during the first run and timed out in the sandbox on the second. The
+full unit suite passed serially outside it at unchanged limits.
+Local runs skipped the optional relay and live PeerJS checks. With base
+`/`, the five [premove tests](../apps/web/e2e/premove.spec.ts) passed in
+both Chromium and WebKit. Two focused room cases also passed at `/`,
+including zero guest commands before the turn and one on the turn.
+The local production build of `a075e51` also passed first-turn premoves
+as Blue, Yellow and Green with automatic rotation on.
+
+**CPU exchange choice and five difficulties (2026-12-17, release `298e88f`).**
+The new menu uses Easy (1), Medium (3, quick start), Hard (6), Extra Hard
+(8) and Grandmaster (10) in local games and friend rooms. The maintainer
+suggested the names. The mapping retains the default and upper limit. All ten
+IDs remain valid for saves, replay imports and rematches. Restored seats can
+retain an older setting. These are presets with no measured chess rating.
+
+Tiers 3–10 now prefer the [smallest immediate exchange loss](engine/tetrarch-browser-default.md#exchange-safety)
+when every legal move exposes material. The adviser leaves up to 20% of the
+turn, capped at 200 ms, for review. In the saved game at ply 60 both Medium
+and Hard chose Qg3xf3 in Node and bundled Chromium, reducing estimated loss
+from eight to four and saving the queen. No rule, asset or overall time
+limit changed.
+
+**Live verification.** [GitHub Pages](https://github.com/ariesyous/li4chess/actions/runs/50128805206)
+published [`298e88f`](https://github.com/ariesyous/li4chess/commit/298e88ffef9227c4df7d5c46f974432ecfceeae0)
+to [li4chess.org](https://li4chess.org/).
+[CI](https://github.com/ariesyous/li4chess/actions/runs/50128805267) passed
+lint, build, 810 unit tests, 171 browser tests and 76 production-preview
+tests. Ten friend-room checks passed on each URL path. The custom-domain
+path also passed the local TURN relay check. CI skipped live PeerJS Cloud.
+
+On Windows, fresh Chromium 141 and WebKit 26 sessions exported verified
+replays with that revision. Both showed all five choices, loaded the WASM
+and NNUE assets, and returned to Red after g2–g3 and three CPU replies.
+Both also reproduced Qg3xf3 on Medium and Hard in the ply 60 position
+below. The menu fit at 360 pixels and the friend-room entry opened.
+In both browsers, a test replay kept levels 4 and 9 through a rematch,
+reload, resume and return to setup.
+
+**Matched rerun.** Same Node and hardware, six concurrent groups, CPU jobs,
+assets, tier IDs, opening moves, seat orders, seeds and 400-ply limit as
+the original comparison below. On `7e1e1d0` plus the exchange fix, before
+the menu changes, the tested tree had fingerprint
+`sha256:c29640b1067c43da3ec1bffd31192e7aa6a2de5acfbb57712d8a2763f69a6aa6`.
+All 24 games replayed and passed import validation. The arena report matched.
+Game `b5-r3` reached the cap, so the comparison excludes that pair. Local
+evidence is in `arena-results/levels-2026-12-17-loss-review/comparison.md`.
+
+Across the 23 completed pairs, the reviewed tiers minimized their estimated
+loss on 120/120 turns where every choice exposed material, up from 80/102.
+This measures the static check. Observed quick piece losses remained similar
+(25/1,678 eligible moves before, 27/1,701 after). Sole wins for tiers 1, 3,
+4 and 6 went from 0/7/6/10 to 0/4/8/11. Six opening groups, changing turn
+histories and three updated opponents in the same games limit strength
+inferences. Extra Hard and Grandmaster were outside the schedule.
+
+A separate check replayed all 22 original decisions above the minimum.
+The new CPU found the minimum on all 22. Each continuation replayed
+successfully. The selected positions are regression cases. This follow-up
+used the same CPU logic with the menu changes, fingerprint
+`sha256:b4124f5809db666afc0ec147130af1b26188670a65053e1e8907027bab4a184c`.
+
+Validation on Windows x64, Ryzen 5 5600X, Node 24.18.0, pnpm 10.33.0
+and Chromium 141 passed lint, build, 810 unit tests, 171 browser tests,
+four focused production checks and ten friend-room checks. The optional
+relay and PeerJS Cloud cases were skipped. Arena tests timed out under
+load and passed in a serial rerun with unchanged limits. Compact CPU
+labels fixed overlap on small boards.
+
+**CPU difficulty comparison (2026-12-17, local).** Levels 1, 3,
+4 and 6 played 24 standard FFA games after the exchange change. All 24 seat
+orders ran across six opening groups, with each level in every color once
+per group. One group started normally. Five used four seeded legal plies
+each (group seeds 26121701–26121706). All 24 finished within 400 plies,
+passed replay and import checks, and matched the arena report. No errors,
+aborts or capped games. In level order, sole wins were 0, 7, 6 and 11 and
+mean occupied ranks were 3.44, 2.27, 2.25 and 2.04. Level 6 finished ahead
+of 3 by 15–9 and 4 by 13–11. Levels 4 and 3 split 12–12. Six groups give
+limited evidence for ordering the top three. No ratings or default changes.
+
+The run used the web CPU job with pinned WASM/NNUE and normal budgets in
+six concurrent Node 24.18.0 processes on Windows x64, Ryzen 5 5600X, without
+browser pacing or the host watchdog. Local evidence in
+`arena-results/levels-2026-12-17/` includes the schedule, source changes,
+report, scripts and replays on `7e1e1d0` plus the exchange change, fingerprint
+`sha256:cf8109dd0b91f5b686ba98130a71e144a3cac9bed76bb88a48b837f82d138ce1`.
+In game `b4-r3` at ply 60, level 6 played Qg3xg12+ for a pawn and lost the
+queen to f13xg12. Qg3xf3 scored the same point and avoided immediate queen
+capture, though a rook remained exposed. All 53 moves failed the static
+exchange check on review. The review copy `queen-position.json` has
+human seats and stops after the same 59 plies.
+
+**CPU exchange safety (2026-12-17).** The maintainer
+reported avoidable piece losses at quick start and level 6. No original game
+was available. In a reproduced level-6 opening, Red's k2–k4 left Green an
+en passant right. Blue and Yellow each used native fallback and finished only
+two plies. Each captured a pawn with a bishop. Red took Blue's bishop and
+Blue took Yellow's before either bishop could move again. The
+[opening regression](../apps/web/test/cpuJob.test.ts) retains that sequence.
+
+Levels 3–10 now [check exchanges across all active opponents](engine/tetrarch-browser-default.md#exchange-safety)
+in bounded native selection and review browser adviser moves within the
+existing clock. The engine exposes the capture subset of its legal list.
+Rules, default level 3, resource tiers, Tetrarch assets and levels 1–2 are
+unchanged. No strength rating is implied. For a future questionable
+move, a **More game tools → Export replay** file and turn number let us check
+the exact position.
+
+The two baseline self-play prefixes on `7e1e1d0` used the pinned browser
+WASM in Node, the standard setup and arena seat seed 17. Level 3 stopped
+at 72 plies with web node and depth caps only. Level 6 stopped at 62 with
+the web caps and clock. Both unfinished prefixes replayed successfully.
+On the working tree, Chromium imported the positions before level-3 plies
+22, 23, 54, 60 and level-6 plies 10, 11, 37 with just the mover assigned to
+the CPU. The bundled Worker avoided all seven selected losses, including the
+queen for a knight at ply 54. Six used native fallback for pending en passant
+and one replaced Tetrarch's rook capture. Level-6 ply 30 still scored 21.
+All eight continuations replayed successfully. These are selected tactical
+checks. They do not measure overall strength or enjoyment.
+
+Two more replay-verified Node runs used the web CPU job, seed 113, eight
+seeded opening moves and normal level budgets. Both were unfinished at the
+caps of 56 plies (level 3) and 48 (level 6). Under concurrent load, level 3
+missed available saves at plies 24 and 26 near the time limit. Chromium
+found both saves at normal speed and with fourfold CPU throttling.
+
+Local validation on `7e1e1d0` plus this change used Windows x64, Ryzen 5
+5600X, Node 24.18.0, pnpm 10.33.0 and Chromium 141. The tested tree before
+this evidence note had fingerprint
+`sha256:ce2f7264cca34a08c363164f06ff10fc7e066b8539d8514b9102b1e464bfd78c`.
+Lint, 809 unit tests, build, 170 browser tests and 76 production-preview
+tests passed. Some arena tests hit timeouts under load. The full unit suite
+passed one package at a time without changing timeouts. On `/li4chess/`,
+10 friend-room cases passed and the optional relay and PeerJS Cloud cases
+were skipped.
 
 **Search and analytics follow-up (2026-12-13, unreleased).** The maintainer
 reviewed GA4, Search Console and Clarity (baseline in the
@@ -1836,14 +2059,10 @@ engineering contracts retain their evidence; deferred features are not commitmen
 
 ## Next actionable tasks
 
-1. **Desktop sizing:** let the maintainer test the local working tree at
-   `http://127.0.0.1:5173/li4chess/`, including normal and Zen modes. Use Board
-   display → Fit to window if a previous smaller size is restored. This task
-   explicitly excludes deployment; the changes remain unpublished.
-2. **Search discovery:** Search Console and Bing Webmaster Tools are registered.
+1. **Search discovery:** Search Console and Bing Webmaster Tools are registered.
    The candidates in the [search growth backlog](growth-backlog.md) are picked by the
    maintainer. No indexing or ranking guarantee is made.
-3. **After L1: maintenance checkpoint.** Focus on bugs and occasional feedback;
+2. **After L1: maintenance checkpoint.** Focus on bugs and occasional feedback;
    no promised feature schedule. Additional hosting work and hosted multiplayer
    remain shelved. The [preserved hosted handoff](m3-hosted-handoff.md) needs a new
    scope decision. Matchmaking/ratings and other ideas have no active task queue.

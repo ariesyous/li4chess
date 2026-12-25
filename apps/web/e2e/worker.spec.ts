@@ -29,7 +29,7 @@ async function observeWorkers(page: Page) {
     };
   });
 }
-async function startRedCpu(page: Page, level = "5") {
+async function startRedCpu(page: Page, level = "6") {
   await page.goto("/"); await openCustomize(page);
   for (const checkbox of await page.locator('input[type="checkbox"]').all()) await checkbox.uncheck();
   await page.locator('input[type="checkbox"]').first().check();
@@ -38,7 +38,7 @@ async function startRedCpu(page: Page, level = "5") {
   await page.waitForFunction(() => window.cpuProbe.busy);
 }
 
-for (const level of ["5", "10"]) test(`real level-${level} Worker keeps input usable; leaving terminates active search`, async ({ page }) => {
+for (const level of ["6", "10"]) test(`real level-${level} Worker keeps input usable; leaving terminates active search`, async ({ page }) => {
   await observeWorkers(page); await startRedCpu(page, level);
   await page.getByLabel("Rotate board to current player").check();
   await expect(page.getByLabel("Rotate board to current player")).toBeChecked();
@@ -90,7 +90,7 @@ test("confirmed reset terminates active search and only the new game can move", 
   await expect(page.getByTestId("turn-status")).toContainText("Blue to move", { timeout: 8000 });
   await expect(page.getByTestId("move-history").locator("li")).toHaveCount(1);
   expect(await page.evaluate(() => window.cpuProbe.results)).toBe(1);
-  await expect(page.getByTestId("player-0")).toContainText("CPU L5");
+  await expect(page.getByTestId("player-0")).toContainText("CPU · Hard");
 });
 
 test("failure during active production search recovers once and the terminated search cannot reply", async ({ page }) => {
@@ -115,7 +115,7 @@ test("refresh during real active search resumes exactly one CPU turn with saved 
   await expect(page.getByTestId("turn-status")).toContainText("Blue to move", { timeout: 8000 });
   await expect(page.getByTestId("move-history").locator("li")).toHaveCount(1);
   expect(await page.evaluate(() => window.cpuProbe.results)).toBe(1);
-  await expect(page.getByTestId("player-0")).toContainText("CPU L5");
+  await expect(page.getByTestId("player-0")).toContainText("CPU · Hard");
 });
 
 for (const failure of ["constructor", "crash", "watchdog"] as const) {

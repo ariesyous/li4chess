@@ -96,7 +96,7 @@ test("imported CPU ownership and difficulty drive scheduling in a human-configur
   const initial=createInitialState({isCPU:{0:true,1:false,2:false,3:false},cpuDifficulty:{0:1}});
   const saved=await recordReplay(initial,[],producer);
   await start(page);await importGame(page,saved);
-  await expect(page.getByTestId("player-0")).toContainText("CPU L1");
+  await expect(page.getByTestId("player-0")).toContainText("CPU · Easy");
   await expect(page.getByTestId("turn-status")).toContainText("Blue to move");
   await expect(page.getByTestId("move-history").locator("li")).toHaveCount(1);
   expect((await readReplay(await exportGame(page))).state.position.players[0]).toMatchObject({isCPU:true,cpuDifficulty:1});

@@ -1,8 +1,9 @@
 import { ALL_COLORS, type GameState, type PlayerColor } from "@li4chess/engine";
 import { PLAYER_COLOR_HEX, PLAYER_COLOR_NAME } from "@li4chess/ui-kit";
-import { useMemo, type CSSProperties, type ReactNode, type Ref } from "react";
+import { useLayoutEffect, useMemo, useRef, type ComponentProps, type CSSProperties, type ReactNode, type Ref } from "react";
 import { capturedPiecesByPlayer } from "../game/capturedPieces.js";
 import { CapturedPieces } from "./CapturedPieces.js";
+import { CpuPlayerLabel } from "./CpuDifficultySelect.js";
 
 export const squareLabel = (square: number) => `${String.fromCharCode(97 + square % 14)}${Math.floor(square / 14) + 1}`;
 const directions = ["bottom", "left", "top", "right"] as const;
@@ -28,7 +29,7 @@ export function PlayerPanels({ state, bottomColor, checkedColors, ownSeat, clock
       style={{ "--seat-color": PLAYER_COLOR_HEX[color] } as CSSProperties}
       data-testid={`player-${color}`} data-direction={direction} aria-label={`${PLAYER_COLOR_NAME[color]}, ${direction} player`}>
       <strong className="player-name">{PLAYER_COLOR_NAME[color]} <span aria-hidden="true">{current ? "◆" : "◇"}</span></strong>
-      <span className="player-kind">{player.isCPU ? `CPU L${player.cpuDifficulty ?? 3}` : color === ownSeat ? "You" : "Human"}</span>
+      <span className="player-kind">{player.isCPU ? <CpuPlayerLabel level={player.cpuDifficulty} /> : color === ownSeat ? "You" : "Human"}</span>
       <strong className="player-points"><span>{points(player.score)}</span> <small>pts</small><CapturedPieces player={color} groups={captures[color]} /></strong>
       <span className="player-state"><span>{status}</span>{clocks && <span>{` · ${clocks[color]}`}</span>}</span>
     </section>;
@@ -51,6 +52,21 @@ export function GameResultPanel({ state, headingRef, children }: { state: GameSt
   </section>;
 }
 
+/** Follows the newest entry until the player scrolls back to read earlier ones. */
+function LatestList({ entries, ...props }: ComponentProps<"ol"> & { entries: number }) {
+  const list = useRef<HTMLOListElement>(null);
+  const following = useRef(true);
+  const shown = useRef(entries);
+  useLayoutEffect(() => {
+    if (entries < shown.current) following.current = true; // A different game: follow it from the start.
+    shown.current = entries;
+    if (list.current && following.current) list.current.scrollTop = list.current.scrollHeight;
+  }, [entries]);
+  return <ol {...props} ref={list} tabIndex={0} onScroll={({ currentTarget: { scrollHeight, scrollTop, clientHeight } }) => {
+    following.current = scrollHeight - scrollTop - clientHeight < 8;
+  }} />;
+}
+
 export function GameHistoryPanel({ state, moveListId = "move-history" }: { state: GameState; moveListId?: string }) {
   const events = [
     ...ALL_COLORS.flatMap(color => state.players[color].forfeit ? [{
@@ -60,14 +76,14 @@ export function GameHistoryPanel({ state, moveListId = "move-history" }: { state
     ...state.randomActions.map(action => ({ sequence: action.sequence, text: `${PLAYER_COLOR_NAME[action.actor]} walking King: ${squareLabel(action.move.from)}–${squareLabel(action.move.to)}` })),
   ].sort((a, b) => a.sequence - b.sequence);
   return <section className="card history-card"><h2>Move history</h2>
-    <ol data-testid={moveListId} className="move-list" tabIndex={0} aria-label="Move history, scroll to inspect earlier moves">{state.moveHistory.map((move, index) => <li key={index}>
+    <LatestList entries={state.moveHistory.length} data-testid={moveListId} className="move-list" aria-label="Move history, scroll to inspect earlier moves">{state.moveHistory.map((move, index) => <li key={index}>
       <span className="history-owner" style={{ "--seat-color": PLAYER_COLOR_HEX[move.piece.owner] } as CSSProperties}>{PLAYER_COLOR_NAME[move.piece.owner]}</span> {move.piece.type}{squareLabel(move.from)}{move.captured ? "x" : "-"}{squareLabel(move.to)}{move.promotion ? `=${move.promotion}` : ""}{move.castle ? ` (${move.castle} castle)` : ""}{move.isCheck.length ? "+" : ""}{move.eliminates.length ? " · elimination" : ""}
-    </li>)}</ol>
+    </li>)}</LatestList>
     {!state.moveHistory.length && <p className="subtle">The first move starts the story.</p>}
-    <h3>Points</h3><ol data-testid="award-ledger" className="event-list" tabIndex={0} aria-label="Points history">{state.awardLedger.map(award => <li key={award.sequence}>
+    <h3>Points</h3><LatestList entries={state.awardLedger.length} data-testid="award-ledger" className="event-list" aria-label="Points history">{state.awardLedger.map(award => <li key={award.sequence}>
       {PLAYER_COLOR_NAME[award.recipient]} +{points(award.delta)} {award.rule === "multi-check" ? "multiple kings checked" : award.rule} — {points(award.total)} pts
-    </li>)}</ol>
+    </li>)}</LatestList>
     {!state.awardLedger.length && <p className="subtle">Captures, checks and results earn points.</p>}
-    {!!events.length && <><h3>Game events</h3><ol className="event-list" tabIndex={0} aria-label="Game events">{events.map(event => <li key={event.sequence}>{event.text}</li>)}</ol></>}
+    {!!events.length && <><h3>Game events</h3><LatestList entries={events.length} className="event-list" aria-label="Game events">{events.map(event => <li key={event.sequence}>{event.text}</li>)}</LatestList></>}
   </section>;
 }

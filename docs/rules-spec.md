@@ -55,6 +55,15 @@ The board accepts the same source and destination through two selections or
 a drag and drop. A cancelled drag or a drop outside the legal destinations
 leaves the game state and move history unchanged.
 
+In single-human local play and peer-to-peer friend rooms, the browser can
+hold one off-turn source and destination for its own active human seat.
+Premove hints allow changes in occupancy and king safety before that turn.
+The browser checks the intention against the legal moves when the player's
+turn arrives, after any intervening moves and eliminations. A match uses the
+ordinary move path, including castling, en passant and automatic promotion.
+An unmatched intention expires without consuming the turn. Queuing creates
+no game action, clock adjustment, save entry or replay event.
+
 `Move.isCheck` reports **all** active opponents left in check after a move,
 including continuing checks. It does not mean newly delivered checks and must
 not be used directly as a future multi-check award ledger.

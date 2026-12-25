@@ -1,6 +1,5 @@
 import { ALL_COLORS, PlayerColor } from "@li4chess/engine";
-import { CPU_POLICIES } from "@li4chess/bot";
-import type { CpuLevel } from "@li4chess/bot";
+import { CpuDifficultySelect } from "./CpuDifficultySelect.js";
 import { Piece, PLAYER_COLOR_HEX, PLAYER_COLOR_NAME } from "@li4chess/ui-kit";
 import { PieceType } from "@li4chess/engine";
 import { useState } from "react";
@@ -26,7 +25,7 @@ export function SeatSetupScreen({ seats, onSeatsChange, customizeOpen, hasSavedG
     </header>
     <section className="quick-start-card" aria-label="Play against computers">
       <div className="quick-start-copy"><h1>Play free 4-player chess</h1>
-        <p>You play Red against three level-3 computers. No account or clock needed.</p></div>
+        <p>You play Red against three computers on Medium. No account or clock needed.</p></div>
       <button className="primary-button" type="button" onClick={() => onStart(DEFAULT_SEATS)}><Icon name="play" />Play against computers</button>
       {hasSavedGame && <p className="setup-note">Starting a new game replaces the game saved in this browser.</p>}
     </section>
@@ -52,13 +51,12 @@ export function SeatSetupScreen({ seats, onSeatsChange, customizeOpen, hasSavedG
         {seats[color].isCPU ? <span key="cpu">CPU opponent</span> :
           <span key="human">CPU off · <span id={`shared-seat-${color}`}>Share this device</span></span>}
       </label>
-      {seats[color].isCPU && <label>Level<select aria-label={`${PLAYER_COLOR_NAME[color]} difficulty`} value={seats[color].difficulty}
-        onChange={event => onSeatsChange({ ...seats, [color]: { ...seats[color], difficulty: Number(event.target.value) as CpuLevel } })}>
-        {(Object.keys(CPU_POLICIES).map(Number) as CpuLevel[]).map(level => <option key={level} value={level}>{level} · {CPU_POLICIES[level].label}</option>)}
-      </select></label>}
+      {seats[color].isCPU && <label>Level<CpuDifficultySelect label={`${PLAYER_COLOR_NAME[color]} difficulty`}
+        level={seats[color].difficulty}
+        onChange={difficulty => onSeatsChange({ ...seats, [color]: { ...seats[color], difficulty } })} /></label>}
     </section>)}</div>
     <button className="primary-button" type="button" onClick={() => onStart(seats)}><Icon name="play" />Start game</button>
-    <p className="setup-note">Levels 1–10 give the CPU more thinking time, from 50 ms to 10 seconds per turn. The CPU may move sooner. These are search budgets, not ratings. Shared-device games are anonymous and untimed.</p>
+    <p className="setup-note">Higher levels give the CPU more thinking time, from 50 ms on Easy to 10 seconds on Grandmaster. The names describe game settings and carry no chess rating. Shared-device games are anonymous and untimed.</p>
     </div></details>
     {__FRIEND_ROOMS__ && <section className="resume-card" aria-label="Friend rooms">
       <a className="friend-entry" href={import.meta.env.BASE_URL + "friends/"}>Play with friends</a>

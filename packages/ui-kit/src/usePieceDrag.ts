@@ -75,7 +75,9 @@ export function usePieceDrag({ movableSquares, selectedSquare, legalTargets, onS
     const source = squareAt(event.currentTarget, event.target as Element);
     if (!source || !onSquareClick) return;
     const from = Number(source.dataset.square);
-    if (!movableSquares?.has(from)) return;
+    // A friendly piece can also be a conditional recapture target. Let
+    // the click complete that premove instead of starting a second drag.
+    if (!movableSquares?.has(from) || legalTargets?.has(from)) return;
     source.setPointerCapture(event.pointerId);
     active.current = { id: event.pointerId, from, source, x: event.clientX, y: event.clientY, dragging: false, target: null };
     // Show the normal selection immediately. A second tap on a selected

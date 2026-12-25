@@ -1,8 +1,11 @@
 import { ALL_COLORS, canClaimWin, hasLiveKing, isLivePiece, isPlayerInCheck, legalMoves, type PlayerColor } from "@li4chess/engine";
 import { Board, PLAYER_COLOR_HEX, PLAYER_COLOR_NAME } from "@li4chess/ui-kit";
 import { useEffect, useMemo, useReducer, useState, type CSSProperties } from "react";
-import { BoardDisplaySettings, BoardTools, GameHeader, useBoardDisplay } from "../components/BoardDisplay.js";
-import { GameHistoryPanel, GameResultPanel, PlayerPanels, TurnStatus, squareLabel } from "../components/GamePanels.js";
+import { BoardDisplaySettings, BoardHelp, BoardTools, GameHeader, PremoveButton, useBoardDisplay } from "../components/BoardDisplay.js";
+import { CpuDifficultySelect, difficultyName } from "../components/CpuDifficultySelect.js";
+import { GameHistoryPanel, GameResultPanel, PlayerPanels, TurnStatus } from "../components/GamePanels.js";
+import { opponentMoveMarks } from "../game/moveMarks.js";
+import { useMoveInput } from "../game/useMoveInput.js";
 import { Icon } from "../components/Icon.js";
 import { inviteLink, inviteRoom } from "./identity.js";
 import { MAX_COMMANDS, PRESETS, ROOM_ID, type Preset } from "./protocol.js";
@@ -28,22 +31,16 @@ function RoomBoard({ session }: { session: FriendSession }) {
   const display = useBoardDisplay();
   const { sizing, zen } = display;
   const bottomColor = display.rotateToMover ? state.turn : seat;
-  const [selection, setSelection] = useState<{ hash: string; square: number } | null>(null);
   const [exportMessage, setExportMessage] = useState("");
-  const selected = selection?.hash === h.hash ? selection.square : null;
-  const usable = session.synchronized && !session.fault && !s?.paused && !session.pending && !state.result;
+  const usable = session.synchronized && !session.fault && !s?.paused && !session.pending && !state.result && h.records.length < MAX_COMMANDS;
   const canMove = usable && state.turn === seat && state.players[seat].status === "active";
   const legal = useMemo(() => state.turn === seat && !state.result ? legalMoves(state, seat) : [], [state, seat]);
-  const movableSquares = canMove ? new Set(legal.map(m => m.from)) : undefined;
-  const targets = new Set(canMove ? legal.filter(m => m.from === selected).map(m => m.to) : []);
+  const input = useMoveInput(state, usable ? seat : undefined, legal, ({ from, to }) => {
+    if (session.history?.game === state && session.seat === seat) session.act({ type: "move", from, to });
+  });
+  const moveMarks = useMemo(() => opponentMoveMarks(state, seat), [state, seat]);
   const checked = new Set(ALL_COLORS.filter(c => hasLiveKing(state, c) && isPlayerInCheck(state, c)));
   const dead = new Set(state.board.flatMap((p, i) => p && !isLivePiece(state, p) ? [i] : []));
-  const click = (square: number) => {
-    if (!canMove) return;
-    if (selected !== null && targets.has(square)) {
-      session.act({ type: "move", from: selected, to: square }); setSelection(null);
-    } else setSelection(selected !== square && movableSquares?.has(square) ? { hash: h.hash, square } : null);
-  };
   const download = async () => {
     try {
       const text = await h.export(), url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
@@ -66,15 +63,13 @@ function RoomBoard({ session }: { session: FriendSession }) {
         <div className="board-frame" ref={sizing.frameRef}>
           <div className="turn-banner" data-testid="friend-turn" role="status" aria-atomic="true">
             <TurnStatus turnNumber={state.turnNumber} status={statusText} check={!state.result && checked.has(state.turn)} />
+            <PremoveButton input={input} />
           </div>
-          <p className={zen ? "sr-only" : "board-help"} role="status">{selected === null || !canMove
-            ? "You play " + name(seat) + ". Select a piece, then a marked square. Or drag it there."
-            : squareLabel(selected) + " selected · " + targets.size + " legal destinations. Choose a marked square."}</p>
+          <BoardHelp input={input} zen={zen} seat={seat} />
           <div className="arena">
-            <div className="board-slot" ref={sizing.boardRef}><Board board={state.board} selectedSquare={canMove ? selected : null}
-              onSquareClick={click} onClearSelection={() => setSelection(null)} bottomColor={bottomColor} legalTargets={targets}
-              showOwnerLetters={display.showOwnerLetters} movableSquares={movableSquares}
-              checkedColors={checked} deadSquares={dead} lastMove={state.moveHistory.at(-1) ?? null} /></div>
+            <div className="board-slot" ref={sizing.boardRef}><Board board={state.board} {...input.board} bottomColor={bottomColor}
+              showOwnerLetters={display.showOwnerLetters}
+              checkedColors={checked} deadSquares={dead} lastMove={state.moveHistory.at(-1) ?? null} moveMarks={moveMarks} /></div>
             <PlayerPanels state={state} bottomColor={bottomColor} checkedColors={checked} ownSeat={seat} clocks={s?.remaining?.map(clockText)} />
           </div>
           <BoardTools display={display} bottomColor={bottomColor} />
@@ -164,10 +159,9 @@ export function FriendRoom() {
       <div className="seat-grid">{ALL_COLORS.map(c => {
         const v = s.seats[c];
         return <section key={c} className="seat-row" aria-label={name(c) + " seat"} style={{ "--seat-color": PLAYER_COLOR_HEX[c] } as CSSProperties}>
-          <h2>{name(c)}</h2><p>{v.human ? (seat === c ? "You" : c === 0 ? "Host" : "Friend") + " · " + (v.connected ? v.ready ? "Ready" : "Choosing" : "Reconnecting") : "Open · CPU level " + v.level}</p>
-          {!v.human && (hosting ? <label>CPU level<select aria-label={name(c) + " CPU level"} value={v.level}
-            onChange={e => session.configure(s.clock, c, Number(e.target.value))}>
-            {Array.from({ length: 10 }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</select></label> :
+          <h2>{name(c)}</h2><p>{v.human ? (seat === c ? "You" : c === 0 ? "Host" : "Friend") + " · " + (v.connected ? v.ready ? "Ready" : "Choosing" : "Reconnecting") : "Open · CPU · " + difficultyName(v.level)}</p>
+          {!v.human && (hosting ? <label>CPU level<CpuDifficultySelect label={name(c) + " CPU level"} level={v.level}
+            onChange={level => session.configure(s.clock, c, level)} /></label> :
             <button disabled={!session.synchronized} onClick={() => session.pick(c)}>Take {name(c)}</button>)}
         </section>;
       })}</div>

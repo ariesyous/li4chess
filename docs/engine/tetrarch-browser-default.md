@@ -22,18 +22,80 @@ host terminates it and launches a separate native Worker. If that also fails,
 the existing current-legal-list recovery keeps the game playable. No search runs
 on the UI thread. Fallback reason and actual engine remain in response diagnostics.
 
+### Exchange safety
+
+A search two plies deep sees only the first opponent's reply. At levels 3–10,
+the Worker can also check each active opponent's legal captures on the
+resulting board. This includes attacks on pieces left behind. The
+[exchange check](../../packages/bot/src/exchanges.ts) flags losses of at least
+two capture points after crediting the mover's actual awards and a legal
+same-square recapture. It uses the engine's capture values, including one point
+for a promoted queen. A pinned defender cannot offset the loss. Terminal
+positions and pending mates by the mover's army are exempt.
+
+For each move, the bot considers the largest net loss to a single capture.
+Several attackers might target the same piece, so their threats are never
+added together. Losses below two points count as zero. The bounded native
+search preserves decisive lines and prefers the smallest loss, breaking
+ties in search order. Repetition avoidance and random choice stay within
+the same loss group. Review can stop at the first safe move. If time runs
+out during the first review, the best reviewed move so far is retained.
+
+On tiers 3–10 the [browser Worker](../../apps/web/src/game/cpuJob.ts)
+reserves 20% of the soft time limit, capped at 200 ms, for review. For
+example, Hard gives the adviser up to 1,800 ms of its 2,000 ms. Native
+search uses whatever time remains, including unused adviser time.
+The Worker replaces a risky legal suggestion only if a completed native
+iteration offers a strictly smaller loss or an immediate win. It reports
+`hanging-piece` as the fallback reason. The adviser and native search retain
+their respective node caps. Tiers 1 and 2 skip this check.
+
+This is a static estimate. Intervening moves can change attacks and recaptures,
+and a deeper sacrifice may pay off later. The check does not simulate passes,
+change turn order or settle a pending mate early.
+
+### Resource limits
+
+The local and friend-room menus use five presets. Quick start uses Medium.
+The engine, saves, rematches and replay format still support all ten tier IDs.
+A seat restored with another ID keeps that level as a saved option until
+the player changes it. The names describe presets and carry no Elo rating.
+
+| Menu name | Stored tier |
+| --- | ---: |
+| Easy | 1 |
+| Medium | 3 |
+| Hard | 6 |
+| Extra Hard | 8 |
+| Grandmaster | 10 |
+
 The initial host watchdog is five seconds plus the native tier's time allowance;
-native retry uses two seconds plus that allowance. These cover loading and search.
+native retry uses two seconds plus that allowance. These cover Worker startup,
+engine setup and search. They do not cover the asset download, which belongs to the page.
 All computation, including native retries, shares a ten-second host deadline
 from the first search-start notification. The deadline terminates outstanding
-Workers and uses current-legal-list recovery if no result arrives. Asset loading
+Workers and uses current-legal-list recovery if no result arrives. Engine setup
 and the existing 400 ms move pacing are separate from thinking time. Native
 retries and in-Worker fallback receive only the remaining allowance.
 The WASM adapter estimates time from node throughput and can overrun its soft
 limit; Worker termination provides the hard recovery boundary. At level 10 the
-soft limit is 9,750 ms, leaving 250 ms to publish a result before termination.
-Asset loading completes before the search-start notification. HTTP caching can
-reuse the immutable hashed asset URLs across fresh Workers.
+soft limit is 9,750 ms, including the review reserve and leaving 250 ms
+to publish a result before termination.
+Engine setup completes before the search-start notification.
+
+The [page loader](../../apps/web/src/game/engineLoader.ts) downloads the three
+assets once, when a game or hosted friend room with a CPU seat opens. It checks
+their hashes, keeps the bytes in memory and copies them to each fresh Worker. Ending
+a turn cannot interrupt the download, and play does not depend on HTTP caching.
+CPU turns wait at most three seconds in total, counted from the start of the
+first download. After that they use native search and record
+`engine-asset-loading` until the files are ready. A failed download or hash check
+records its own reason, and a CPU turn at least 30 seconds later tries again in
+the background.
+
+Before this change each Worker fetched the assets itself. On a connection too slow
+to finish within the watchdog, every CPU turn restarted the download, waited over
+five seconds and then used native search.
 
 | Level | Tetrarch node cap | Maximum depth | Turn search allowance |
 | --- | ---: | ---: | ---: |
@@ -76,7 +138,8 @@ runtime hashes and C/bridge/build-script input hashes. Every web build checks
 those and the vendor manifest. Normal installs/builds need Node/pnpm only.
 Regeneration requires the [documented SDK setup](../../packages/tetrarch-engine/README.md)
 and `pnpm --filter @li4chess/tetrarch-engine build:browser`.
-The worker checks SHA-256 for fetched WASM, parameters and NNUE before use.
+The page checks SHA-256 for fetched WASM, parameters and NNUE before use.
+It does not instantiate or run the WASM.
 Pinned MIT notices remain in the existing third-party notices.
 
 ## Verification and limits

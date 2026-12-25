@@ -6,6 +6,7 @@ import { ScoredMove, SearchOptions, rankMoves, scoreMovesExactly } from "./searc
 export * from "./difficulty.js";
 export * from "./bounded.js";
 export * from "./evaluate.js";
+export * from "./exchanges.js";
 export * from "./search.js";
 export * from "./lab-search.js";
 export * from "./utility.js";

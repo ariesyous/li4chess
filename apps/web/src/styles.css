@@ -37,13 +37,19 @@ html:has(.local-game) { scrollbar-gutter: stable; }
 @media (min-width: 961px) { .play-area { --board-fit: min(max(390px, calc(100svh - 335px)), 760px); } }
 .turn-banner { min-height: 38px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; justify-content: space-between; font-size: 13px; padding-bottom: 6px; }
 .turn-banner [data-testid="cpu-status"] { font-size: 11px; color: var(--muted); }
+.premove-button {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 8px;
+  background: #eee7fa; color: #502480; border-color: #b49acc; font-size: 12px; white-space: nowrap;
+}
+.premove-button strong { font-size: 18px; line-height: 1; }
+.premove-button:hover { color: #3d175f; background: #e1d3f5; }
 .arena { position: relative; container-type: inline-size; display: grid; grid-template-columns: 3fr 8fr 3fr; grid-template-rows: auto 1fr auto; gap: 6px 0; }
 .board-slot { grid-column: 1 / -1; grid-row: 2; min-width: 0; }
 .chess-board { border-radius: 2px; overflow: hidden; }
 .chess-board .board-square { min-height: 0; border-radius: 0; font-weight: normal; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .chess-board .board-square:focus-visible { z-index: 2; outline-offset: -3px; }
 .chess-piece { width: 94%; height: 94%; display: block; pointer-events: none; }
-/* A swipe only moves a piece when it starts on a legal source. Keep pinch zoom available. */
+/* A swipe only moves a piece when it starts on a selectable source. Keep pinch zoom available. */
 .board-square[data-movable] { cursor: grab; touch-action: pinch-zoom; }
 .board-square[data-dragging] { cursor: grabbing; }
 .board-square[data-dragging] .chess-piece {
@@ -57,6 +63,16 @@ html:has(.local-game) { scrollbar-gutter: stable; }
 .board-square[data-drop-target]::after {
   content: ""; position: absolute; inset: 0; border: 3px solid #324c19; background: #b7c66c70; pointer-events: none;
 }
+.board-square[data-premove-target][data-drop-target]::after,
+.board-square[data-premove]::after {
+  content: ""; position: absolute; inset: 0; border: 2px solid #55248d; background: #803bc828; pointer-events: none;
+}
+.board-square[data-premove="to"]::after { border-style: dashed; background: #803bc840; }
+/* An opponent's latest move, in that player's color. The dark edge keeps each color
+   visible on both square shades. Check highlighting is inline and takes priority. */
+.board-square[data-move-mark="to"] { box-shadow: inset 0 0 0 clamp(2px, .55cqw, 4px) var(--mark-color), inset 0 0 0 clamp(3px, .7cqw, 5px) #292621b3; }
+.board-square[data-move-mark="from"] { box-shadow: inset 0 0 0 clamp(1px, .3cqw, 2px) #292621b3, inset 0 0 0 99px var(--mark-tint); }
+.premove-preview { position: absolute; inset: 0; display: grid; place-items: center; opacity: .5; pointer-events: none; }
 .piece-owner { position: absolute; left: 1px; top: 1px; color: #302c27; background: #fff9eddf; border-radius: 1px; font: 700 clamp(7px, .65vw, 9px)/1 Arial, sans-serif; padding: 1px; pointer-events: none; }
 .player-panel { position: relative; border-left: 4px solid var(--seat-color); border-radius: 3px; background: #faf9f7; padding: 8px 10px; display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; font-size: 12px; align-content: center; box-shadow: 0 1px 2px #29262116; }
 .player-top { grid-column: 2; grid-row: 1; }
@@ -66,7 +82,13 @@ html:has(.local-game) { scrollbar-gutter: stable; }
 .player-right { right: 0; bottom: 0; }
 .player-name { grid-column: 1; font-size: 14px; }
 .player-name span { font-size: 9px; }
-.player-kind { grid-column: 1; color: var(--muted); }
+.player-kind { grid-column: 1; color: var(--muted); container-type: inline-size; }
+.cpu-short { display: none; }
+/* Keep the name on one line inside the board corners, with the full name available to screen readers. */
+@container (max-width: 112px) {
+  .cpu-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .cpu-short { display: inline; white-space: nowrap; }
+}
 .player-points { grid-column: 2; grid-row: 1; font-size: 22px; font-weight: 400; font-variant-numeric: tabular-nums; }
 .player-points small { font-size: 10px; }
 .player-state { grid-column: 2; grid-row: 2; font-size: 11px; }
@@ -264,6 +286,7 @@ input[type="file"]::file-selector-button { min-height: 44px; border: 1px solid v
     .local-game .player-points small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   }
   @container (min-width: 600px) {
+    .local-game .player-kind { width: max(66px, calc(55% - 8px)); }
     .local-game .player-captures { position: absolute; top: 6px; right: 6px; bottom: 6px; left: max(80px, 55%); width: auto; height: auto; margin: 0; padding: 0; background: transparent; border-radius: 2px; }
     .local-game .player-captures:hover, .local-game .player-captures:focus-visible { background: #eeece8; }
     .local-game .captures-compact { display: none; }
