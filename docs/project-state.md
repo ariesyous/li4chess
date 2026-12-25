@@ -8,7 +8,7 @@ superseded handoffs.
 
 ## Current focus
 
-**Following play and slow connections (2026-12-24, not yet released).** An
+**Following play and slow connections (2026-12-24, release `262c28d`).** An
 experience review found three defects. The maintainer asked for those fixes plus
 opponent move marks, without animation or sounds.
 
@@ -32,6 +32,21 @@ page and a server limited to 1.6 Mbps. Before (`7cb262f`), a full round took abo
 first round took 4.8 seconds and the next six about 2 seconds each, with one
 completed download. Without the limit a round stays at about 1.8 seconds.
 This is one run on one machine.
+
+**Live verification.** [PR #50](https://github.com/ariesyous/li4chess/pull/50)
+merged as [`262c28d`](https://github.com/ariesyous/li4chess/commit/262c28d333e92eeecb09deb9cd7e46924ee1b938),
+and [GitHub Pages](https://github.com/ariesyous/li4chess/actions/runs/51715991069)
+published it. [CI on the PR](https://github.com/ariesyous/li4chess/actions/runs/51714306877)
+passed lint, the build, 832 unit tests, 182 browser tests and 87 production preview
+tests. Eleven friend-room checks passed on the project path and 12, including the
+local TURN relay, on the custom-domain path. CI skipped live PeerJS Cloud.
+
+On [li4chess.org](https://li4chess.org/), fresh Chromium 141 and WebKit 26 sessions
+confirmed that revision and played six rounds against Medium CPUs. Each engine file
+downloaded once, Tetrarch chose moves, every opponent's latest move was marked and
+the history stayed at the newest entry. A solo Blue game started with Blue at the
+bottom, and no page errors occurred. The room page served the same revision; no live
+friend game or slow connection was tested there.
 
 **Local validation.** Tests ran on `7cb262f` plus these changes with
 Windows, Node 24.18.0 and pnpm 10.33.0. Lint, the build, 182 Chromium browser
