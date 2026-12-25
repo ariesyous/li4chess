@@ -18,7 +18,7 @@ import type { CpuFailure } from "./cpuClient.js";
 import { preloadEngine } from "./engineLoader.js";
 import { saveLocalGame } from "./localSave.js";
 import type { LocalJournal, ResumedGame } from "./localSave.js";
-import { trackFirstMoveEvent } from "./firstMoveAnalytics.js";
+import { trackEvent } from "../analytics.js";
 import { useMoveInput } from "./useMoveInput.js";
 
 export interface SeatSetup {
@@ -46,7 +46,7 @@ const CPU_MOVE_DELAY_MS = 400;
 
 function trackGameStart(state: GameState): boolean {
   return Object.values(state.players).some(player => !player.isCPU) &&
-    trackFirstMoveEvent("li4chess_game_started");
+    trackEvent("li4chess_game_started");
 }
 
 export function useLocalGame(seats: SeatSetups, resumed?: ResumedGame) {
@@ -103,7 +103,7 @@ export function useLocalGame(seats: SeatSetups, resumed?: ResumedGame) {
     setState(after);
     if (firstMovePending.current && request.type === "move" && !after.players[request.actor].isCPU) {
       firstMovePending.current = false;
-      trackFirstMoveEvent("li4chess_first_legal_move");
+      trackEvent("li4chess_first_legal_move");
     }
   }, [save]);
   const play = useCallback((move:Move)=>commit({ type:"move",actor:currentState.current.turn,move }),[commit]);

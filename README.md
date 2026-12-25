@@ -83,8 +83,9 @@ with common questions, and [4-player chess strategy for beginners](apps/web/lear
 An [About page](apps/web/about/index.html) explains the independent project,
 feedback, source and credits. The [privacy explanation](apps/web/privacy/index.html)
 covers local saves, hosting and the existing GA4/Clarity analytics loaded through
-Cloudflare Zaraz. Both receive two named events: a new game with a human seat and
-its first human move. Local game storage does not imply an analytics-free public site.
+Cloudflare Zaraz, including in friend rooms. Both receive four named events: a new
+local game with a human seat, its first human move, a click on **Play with friends**
+and the start of a friend game. Local game storage does not imply an analytics-free public site.
 
 These pages are linked from setup and the game footer and remain readable without
 JavaScript. With `pnpm dev`, open `/li4chess/learn/how-to-play-four-player-chess/`,
